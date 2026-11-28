@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="autoapply-adapter" content="recruiter">
+<title>이력서 작성 | [테스트] 한국고용정보원 모의</title>
+<!--
+  리크루터(MRS2, *.recruiter.co.kr) 모의 지원서 — 한국고용정보원 2026년도 2차 계약직(대체인력) 구조.
+  1단계(기본정보)는 2026-11-24 라이브 화면(읽기 전용 수집)과 같음. 2~4단계는 이 공고의 화면을 아직 못 봐서
+  플랫폼 공통 템플릿(writeResumeTemplate.js)의 career / education / license / foreignExam 칸 모양으로 구성 (추정).
+  실제 사이트는 단계 이동 = 폼 제출(새로고침)이지만 여기선 화면 바꾸기로 흉내. 값은 모두 비어 있음.
+  ?step=1~4
+-->
+<style>
+  body { font: 14px/1.5 "Malgun Gothic", sans-serif; margin: 0; background: #f3f4f6; color: #222; }
+  .wrap { max-width: 960px; margin: 0 auto; background: #fff; padding: 16px 28px 60px; }
+  .tabs { display: flex; gap: 6px; margin: 10px 0 20px; }
+  .tabs button { padding: 6px 12px; border: 1px solid #ccc; background: #fff; }
+  .tabs button.on { background: #1e40af; color: #fff; }
+  .subject { margin: 22px 0; }
+  .h2 { font-size: 17px; margin: 0 0 8px; }
+  .h2.required::after { content: ' *'; color: #dc2626; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+  .row.loop { display: block; border-left: 3px solid #e5e7eb; padding-left: 10px; }
+  .span.title { font-weight: 600; min-width: 110px; }
+  .per100 { width: 100%; }
+  .guide { color: #6b7280; font-size: 12px; }
+  .text { padding: 5px; border: 1px solid #aaa; }
+  .btn-icon { width: 22px; height: 22px; border: 1px solid #999; background: #fff; }
+  .searchResultList { list-style: none; margin: 4px 0; padding: 0; border: 1px solid #ccc; }
+  .searchResultList button, .registKeyword { display: block; width: 100%; text-align: left; border: 0; background: #fff; padding: 4px 8px; cursor: pointer; }
+  .searchResultName span { font-weight: 700; margin-right: 6px; }
+  .btnGroup { margin-top: 30px; text-align: center; }
+  .btn-great { padding: 8px 24px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<form id="resumeForm" onsubmit="return false;">
+  <header><h1 class="recruitNoticeTitle">[전문계약직(대체인력)-정보화-3(정보화개발)]한국고용정보원 2026년도 2차 계약직(대체인력) 채용 공고</h1></header>
+  <div class="tabs" id="tabs">
+    <button type="submit" data-step="1">기본정보</button>
+    <button type="submit" data-step="2">경험/경력/교육사항</button>
+    <button type="submit" data-step="3">자격/시험</button>
+    <button type="submit" data-step="4">자기소개서</button>
+    <button type="submit" data-step="5" onclick="window.__submitted = true">최종제출</button>
+  </div>
+  <div id="body"></div>
+  <div class="btnGroup"><button type="button" data-type="tempSave" class="btn btn-great btn-ng" onclick="window.__tempSaved = true">임시저장</button><button type="submit" class="btn btn-great" id="btnNext" onclick="goNext()">다음</button></div>
+</form>
+</div>
+<script>
+'use strict';
+var STEP = {};
+var PERSONAL = [
+  ['취업지원대상자(보훈)', ['보훈비율10%(10점)', '보훈비율5%(5점)', '비대상(0점)']],
+  ['장애인(장애인 고용촉진 및 직업재활법 시행령에 따른 증증/경증 장애인) 및 상이등급 해당자', ['중증장애인/상이등급1~3급(10점)', '경증장애인/상이등급4~7급(5점)', '비대상(0점)']],
+  ['국민기초생활법상수급자', ['대상(5점)', '비대상(0점)']],
+  ['한부모가족보호대상자', ['대상(5점)', '비대상(0점)']],
+  ['북한이탈주민', ['대상(5점)', '비대상(0점)']],
+  ['다문화가족', ['대상(5점)', '비대상(0점)']],
+  ['자립준비청년', ['대상(5점)', '비대상(0점)']],
+  ['경력보유여성', ['대상(3점)', '비대상(0점)']],
+  ['고졸', ['대상(3점)', '비대상(0점)']],
+  ['공공기관 청년인턴 경력자(90일 이상)', ['대상(3점)', '비대상(0점)']],
+  ['이전지역인재', ['대상(5점)', '비대상(0점)']],
+  ['비수도권지역인재', ['대상(2점)', '비대상(0점)']],
+  ['청년(1992.1.19. 이후 출생자)', ['대상(1점)', '비대상(0점)']],
+];
+var sel = function (name, opts, first) { return '<select name="' + name + '" id="' + name + '" required><option value="">' + (first || '답변을 선택하세요.') + '</option>' + opts.map(function (o, i) { return '<option value="' + (i + 1) + '">' + o + '</option>'; }).join('') + '</select>'; };
+
+STEP[1] = function () {
+  var h = '';
+  h += '<div class="subject"><h2 class="h2 required">지원자</h2><div class="row in-span no-margin"><div class="span per100"><span class="text">김인증</span></div></div>' +
+    '<div class="wrapGuide"><div class="guide hasTitle englishName">ㆍ작성형식 : (예시) 홍길동 -&gt; Hong Gildong</div></div>' +
+    '<div class="row in-span half-margin"><label class="span per15 title" for="englishName">영문이름</label><span class="span per30"><input type="text" class="text" maxlength="64" name="englishName" id="englishName" required></span></div></div>';
+  h += '<div class="subject"><h2 class="h2 required">지원분야</h2><div class="row in-span no-margin" data-recruitsector=""><label class="span per25 select"><select name="applySector[0].depth0" required data-type="recruitField" data-depth="0"><option>분야</option><option>-------------------------</option><option>전문계약직(대체인력)</option></select></label>' +
+    '<label class="span per25 select"><select name="applySector[0].depth1" required data-type="recruitField" data-depth="1"><option>직무</option><option>-------------------------</option><option>정보화-3(정보화개발)</option></select></label></div></div>';
+  h += '<div class="subject"><h2 class="h2 ">추가질문</h2>' +
+    '<div class="row in-span no-margin"><div class="span per100 title required"><b>전문계약직(대체인력)-정보화-3(정보화개발) 분야</b>의 지원 자격요건을 확인하였으며, 지원자 본인은 아래 자격요건에 해당됩니다. (최소 1개, 최대 2개 선택가능)</div>' +
+    '<div class="span per100" data-dropdown="" data-min="1" data-max="2" data-required="true"><div class="dropdown-menu">' +
+    '<label class="checkbox ellipsis" style="display:block"><input type="checkbox" name="additionalInfo[0].selectedItem" value="1640807"><span class="label">1. 컴퓨터, 정보통신, 소프트웨어, 전자공학, 빅데이터, AI 등 관련 전공자</span></label>' +
+    '<label class="checkbox ellipsis" style="display:block"><input type="checkbox" name="additionalInfo[0].selectedItem" value="1640808"><span class="label">2. 정보처리기사, 정보보안기사 또는 빅데이터분석기사 이상 자격보유자</span></label></div></div></div>' +
+    '<div class="row in-span no-margin"><div class="span per100 title required"><b>채용공고문 9. 임용조건 및 근무관련 사항</b>을 확인하였으며, 지원자 본인에게 결격사유 등 임용제한 사유가 없음을 확인 하였습니다.</div><div class="span per50">' + sel('additionalInfo[1].selectedItem', ['확인']) + '</div></div>' +
+    '<div class="row in-span no-margin"><div class="span per100 title required">서술항목(자기소개서 등) 작성 시 성명, 출신지역(고향, 연고지), 가족관계, 혼인 및 출산, 성별 등 개인을 특정할 수 있는 내용을 기재하지 않습니다.</div><div class="span per50">' + sel('additionalInfo[2].selectedItem', ['확인']) + '</div></div></div>';
+  h += '<div class="subject"><h2 class="h2 required">연락처</h2><div class="wrapGuide"><div class="guide hasTitle contact">ㆍ본인의 연락처가 정확하게 입력되었는지 확인하시기 바랍니다.</div></div>' +
+    '<div class="row in-span no-margin"><label class="span per15 title" for="">이메일주소</label><div class="span per85"><span class="text">kim.auth@example.com</span></div></div>' +
+    '<div class="row in-span half-margin"><label class="span per15 title" for="">핸드폰번호</label><div class="span per85"><span class="text">010-0000-0000</span></div></div>' +
+    '<div class="row in-span half-margin"><label class="span per15 title" for="">긴급연락처</label><div class="span per30"><input type="text" data-validtype="PHONE" maxlength="64" name="emergencyContact.contact" class="text" required></div>' +
+    '<div class="span"><input type="text" name="emergencyContact.comment" required class="text" maxlength="20000" placeholder="지원자와의 관계"></div></div></div>';
+  h += '<div class="subject"><h2 class="h2 ">추가질문</h2><div class="wrapGuide"><div class="guide"><b>&lt;사회형평 우대사항&gt;</b> ㆍ 취업지원대상자(보훈) - 「국가유공자 등 예우 및 지원에 관한 법률」등 관련 법령에 따른 취업지원대상자 ㆍ 장애인 - … ㆍ 고졸 - 최종학력이 고등학교 졸업인 자</div></div>' +
+    PERSONAL.map(function (p, i) { return '<div class="row in-span no-margin"><div class="span per100 title required">' + p[0] + '</div><div class="span per50">' + sel('personalInfo[' + i + '].selectedItem', p[1]) + '</div></div>'; }).join('') +
+    '<div class="row in-span no-margin"><div class="span per100 title ">면접전형 편의 요청 사항 (최대 500자 입력가능)</div><div class="span per100"><textarea name="personalInfo[13].textInput" maxlength="500"></textarea><div class="count"><span>0</span>/500</div></div></div></div>';
+  return h;
+};
+
+// 2단계: 공통 템플릿 career / education (추정)
+var loopBtns = '<div class="wrapBtn"><button type="button" class="btn btn-icon btn-add" data-button="add"></button><button type="button" class="btn btn-icon btn-remove" data-button="remove"></button><button type="button" class="btn btn-icon btn-reset" data-button="reset"></button></div>';
+var LOOP = {
+  career: function (i) {
+    return '<div class="row loop" data-loop="career"><div class="row in-span no-margin"><div class="span per20 btn"><label class="title required">고용형태</label>' + loopBtns + '</div><div class="span per30">' +
+      '<select name="career[' + i + '].careerCriteriaCodeSn"><option value="">고용형태를 선택하세요.</option><option>정규직</option><option>계약직</option><option>인턴</option><option>파견직</option><option>기타</option></select></div></div>' +
+      '<div class="row in-span half-margin"><label class="span per20 title required">회사명</label><div class="span per30"><input type="text" class="text" name="career[' + i + '].company" placeholder="회사명"></div></div>' +
+      // 실제 템플릿 그대로: [재직중/퇴사] 라디오 + 글자 없는 <label> 안의 날짜 2칸 (종료일은 '퇴사'를 골라야 열림)
+      '<div class="row in-span half-margin"><label class="span per20 title required">근무기간</label>' +
+      '<div class="span per20 radio" data-rel-id="career[' + i + '].workingStatusCode" data-rel-type="with" data-rel-value="LEAVE">' +
+      '<label><input type="radio" value="WORK" name="career[' + i + '].workingStatusCode" onclick="workStatus(this)"/><span class="label">재직중</span></label>' +
+      '<label><input type="radio" value="LEAVE" name="career[' + i + '].workingStatusCode" onclick="workStatus(this)"/><span class="label">퇴사</span></label></div>' +
+      '<label class="span per5 devider title"></label><label class="span per35 date">' +
+      '<input type="text" data-dates="career[' + i + '].careerDate:YMD forbiddenAfterToday" name="career[' + i + '].entranceDate" class="text date start" title="시작일" />' +
+      '<input type="text" data-dates="career[' + i + '].careerDate:END forbiddenAfterToday" name="career[' + i + '].leavingDate" disabled class="text date end" title="종료일" /></label></div>' +
+      '<div class="row in-span half-margin"><label class="span per20 title">부서</label><div class="span per30"><input type="text" class="text" name="career[' + i + '].department" placeholder="부서"></div><label class="span per20 title">직급</label><div class="span per30"><input type="text" class="text" name="career[' + i + '].position" placeholder="직급"></div></div>' +
+      '<div class="row in-span half-margin"><label class="span per20 title required">담당업무</label><div class="span per80"><input type="text" class="text" name="career[' + i + '].assignedTask" placeholder="담당업무"></div></div></div>';
+  },
+  education: function (i) {
+    return '<div class="row loop" data-loop="education"><div class="row in-span no-margin"><div class="span per20 btn"><label class="title required">과정명</label>' + loopBtns + '</div><div class="span per80"><input type="text" class="text" name="education[' + i + '].educationName" placeholder="과정명"></div></div>' +
+      '<div class="row in-span half-margin"><label class="span per20 title">교육기관</label><div class="span per30"><input type="text" class="text" name="education[' + i + '].organization" placeholder="교육기관"></div><label class="span per20 title">교육시간</label><div class="span per20"><input type="number" class="text" name="education[' + i + '].time" placeholder="교육시간"></div></div>' +
+      '<div class="row in-span half-margin"><label class="span per20 title">이수기간</label><div class="span per40"><input type="text" class="text date start" data-dates="education[' + i + '].educationDate:YMD" name="education[' + i + '].startDate" title="시작일"> ~ <input type="text" class="text date end" data-dates="education[' + i + '].educationDate:YMD" name="education[' + i + '].endDate" title="종료일"></div></div>' +
+      '<div class="row in-span half-margin"><label class="span per20 title">주요내용</label><div class="span per80"><input type="text" class="text" name="education[' + i + '].comment" placeholder="주요내용"></div></div></div>';
+  },
+  // 3단계: 공통 템플릿 license (실제 칸 이름·검색 방식 그대로)
+  license: function (i) {
+    return '<div class="row loop" data-loop="license"><div class="row in-span no-margin"><div class="span per20 btn"><input type="hidden" name="license[' + i + '].licenseActivitySn"><label class="title required">자격증명</label>' + loopBtns + '</div>' +
+      '<div class="span per80 middle-set"><div class="search"><label><input type="search" class="text" data-type="license" maxlength="60" placeholder="키워드 입력 후 &quot;Enter&quot;로 검색"/><span class="label">자격증검색</span></label><div class="searchResult"></div></div>' +
+      '<input type="hidden" name="license[' + i + '].licenseName" maxlength="60"/><span class="searchResultName"></span><input type="hidden" name="license[' + i + '].licenseCode" data-rel-id="license[' + i + ']"/></div></div>' +
+      '<div class="row in-span half-margin"><label class="span per20 title required">발급기관</label><div class="span per35"><input type="text" maxlength="64" class="text" name="license[' + i + '].organization" placeholder="발급기관" title="발급기관" disabled/></div>' +
+      '<label class="span per20 title devider">등록번호</label><div class="span per25"><input type="text" class="text" name="license[' + i + '].registNumber" placeholder="등록번호" disabled/></div></div>' +
+      '<div class="row in-span half-margin"><label class="span per20 title required">취득일</label><div class="span per20"><input type="text" data-dates="license[' + i + '].licenseDate:YMD" class="text date" name="license[' + i + '].acquireDate" placeholder="취득일" title="취득일" disabled/></div></div></div>';
+  },
+  foreignExam: function (i) {
+    return '<div class="row loop" data-loop="foreignExam"><div class="row in-span no-margin"><div class="span per20 btn"><label class="title required">시험</label>' + loopBtns + '</div>' +
+      '<div class="span per80 middle-set"><div class="search"><label><input type="search" class="text" data-type="foreignExam" maxlength="60" placeholder="키워드 입력 후 &quot;Enter&quot;로 검색"/><span class="label">시험검색</span></label><div class="searchResult"></div></div>' +
+      '<input type="hidden" name="foreignExam[' + i + '].foreignExamName"/><span class="searchResultName"></span><input type="hidden" name="foreignExam[' + i + '].foreignExamCode"/></div></div>' +
+      '<div class="row in-span half-margin"><label class="span per20 title required">등록번호</label><div class="span per30"><input type="text" class="text" name="foreignExam[' + i + '].registNumber" placeholder="등록번호" disabled/></div>' +
+      '<label class="span per20 title required">시험일</label><div class="span per20"><input type="text" class="text date" data-dates="foreignExam[' + i + '].foreignExamDate:YMD" name="foreignExam[' + i + '].examDate" disabled/></div></div>' +
+      '<div class="row in-span half-margin"><label class="span per20 title required">점수</label><div class="span per20"><input type="number" class="text" name="foreignExam[' + i + '].score" disabled/></div></div></div>';
+  },
+};
+var loopSection = function (title, key) { return '<div class="subject"><h2 class="h2 required">' + title + '</h2><div data-loops="' + key + '">' + LOOP[key](0) + '</div></div>'; };
+STEP[2] = function () { return loopSection('경력사항', 'career') + loopSection('교육사항', 'education'); };
+// 추가질문 '여러 개 중 고르기' (실제 템플릿 MULTI: 글자가 짧으면 드롭다운 — 버튼을 눌러야 체크박스 메뉴가 보임, 고르면 옆에 칩)
+var MULTI = [
+  ['한국사능력검정시험', ['1급(10점)', '2급(5점)', '해당사항없음']],
+  ['컴퓨터활용능력', ['1급(10점)', '2급(5점)', '해당사항없음']],
+  ['정보처리', ['기사(10점)', '산업기사(5점)', '해당사항없음']],
+];
+var multiSection = function () {
+  return '<div class="subject"><h2 class="h2 ">추가질문</h2><div class="wrapGuide"><div class="guide">ㆍ아래 분야별 보유하신 자격증을 선택하시기 바랍니다.</div></div>' + MULTI.map(function (q, i) {
+    return '<div class="row in-span half-margin"><div class="span per100 title required">' + q[0] + ' (최소 1개, 최대 1개 선택가능)</div>' +
+      '<div class="span per50 dropdown" data-dropdown data-min="1" data-max="1" data-required="true"><button type="button" onclick="var m=this.nextElementSibling; m.style.display=m.style.display===\'none\'?\'block\':\'none\'">답변을 선택하세요.</button>' +
+      '<div class="dropdown-menu" style="display:none">' + q[1].map(function (o, j) { return '<label class="checkbox ellipsis"><input type="checkbox" name="additionalInfo[' + i + '].selectedItem" value="' + (100 + j) + '"><span class="label">' + o + '</span></label>'; }).join('') + '</div>' +
+      '<div class="chips"></div><input type="text" name="additionalInfo[' + i + '].textInput" class="text" placeholder="기타 답변을 입력하세요." required disabled style="display:none"></div></div>';
+  }).join('') + '</div>';
+};
+document.addEventListener('change', function (e) {
+  var cb = e.target;
+  if (!cb.matches || !cb.matches('[data-dropdown] .dropdown-menu input[type=checkbox]')) return;
+  var dd = cb.closest('[data-dropdown]');
+  if (cb.checked) dd.querySelectorAll('.dropdown-menu input[type=checkbox]').forEach(function (x) { if (x !== cb) x.checked = false; }); // 최대 1개
+  dd.querySelector('.chips').innerHTML = [].map.call(dd.querySelectorAll('.dropdown-menu input:checked'), function (x) {
+    return '<label class="selectedCheckbox"><input type="checkbox" data-name="' + x.name + '" value="' + x.value + '" checked><span class="label">' + x.nextElementSibling.textContent + '</span></label>';
+  }).join('');
+});
+STEP[3] = function () { return loopSection('자격증', 'license') + loopSection('공인외국어시험', 'foreignExam') + (/multi=1/.test(location.search) ? multiSection() : ''); };
+STEP[4] = function () {
+  return '<div class="subject"><h2 class="h2 required">자기소개서</h2>' +
+    [['1. 지원 동기와 입사 후 포부를 기술하여 주십시오.', 1000], ['2. 직무 관련 경험과 역량을 기술하여 주십시오.', 1000]].map(function (q) {
+      return '<div class="row in-span no-margin"><div class="span per100 title required">' + q[0] + '</div><div class="span per100"><textarea name="essay" maxlength="' + q[1] + '" required></textarea><div class="count"><span>0</span>/' + q[1] + '</div></div></div>';
+    }).join('') + '</div>';
+};
+
+// 근무기간 '퇴사'를 고르면 종료일 칸이 열림 (실제 linkedForm)
+window.workStatus = function (r) { var end = r.closest('[data-loop]').querySelector('input[name$=".leavingDate"]'); end.disabled = r.value !== 'LEAVE'; if (end.disabled) end.value = ''; };
+// ───── 검색 (실제: Enter → 동기 AJAX → ul.searchResultList / "등록하기") ─────
+var DB = {
+  license: [['71399', '정보처리기사', '한국산업인력공단'], ['71400', '정보처리산업기사', '한국산업인력공단'], ['71640', '컴퓨터활용능력1급', '대한상공회의소'], ['71641', '컴퓨터활용능력2급', '대한상공회의소'], ['71776', '한국사능력검정시험1급', '국사편찬위원회'], ['72582', 'SQLD(SQL개발자)', '한국데이터산업진흥원']],
+  foreignExam: [['00092', 'TOEIC'], ['00093', 'TOEIC Speaking'], ['00101', 'TEPS'], ['00110', 'OPIc(영어)']],
+};
+function addResult(span, name, code) {
+  span.querySelector('input[name$="Name"]').value = name;
+  span.querySelector('input[name$="Code"]').value = code;
+  span.querySelector('.searchResultName').innerHTML = '<span>' + name + '</span><button type="button" class="resetSearchResult" data-button="resetSearchResult"></button>';
+  span.querySelector('.searchResult').innerHTML = '';
+  span.querySelector('input[type=search]').value = '';
+  span.closest('[data-loop]').querySelectorAll('input:disabled').forEach(function (x) { x.disabled = false; }); // 잠겨 있던 칸 열림
+  window.__picked = (window.__picked || 0) + 1;
+}
+document.addEventListener('keydown', function (e) {
+  var el = e.target;
+  if (!el.matches || !el.matches('input[type=search][data-type]') || e.keyCode !== 13) return;
+  e.preventDefault();
+  var type = el.getAttribute('data-type'), kw = el.value, span = el.closest('div.span'), res = span.querySelector('.searchResult');
+  window.__searches = (window.__searches || []).concat(type + ':' + kw);
+  var hits = (DB[type] || []).filter(function (r) { return kw && r[1].indexOf(kw) >= 0; });
+  if (!hits.length) {
+    res.innerHTML = '<div class="noResult">검색결과가 없습니다.</div>' + (type !== 'foreignExam' ? '<button type="button" class="registKeyword"><strong>' + kw + '</strong>(으)로 등록하기</button>' : '');
+    var reg = res.querySelector('.registKeyword');
+    if (reg) reg.addEventListener('click', function () { addResult(span, el.value, '0'); window.__registered = (window.__registered || 0) + 1; });
+    return;
+  }
+  res.innerHTML = '<ul class="searchResultList">' + hits.map(function (r) { return '<li><button type="button" class="ellipsis" data-code="' + r[0] + '" title="' + r[1] + '">' + r[1] + '</button></li>'; }).join('') + '</ul>';
+  res.querySelectorAll('button[data-code]').forEach(function (b) { b.addEventListener('click', function () { addResult(span, b.getAttribute('title'), b.getAttribute('data-code')); }); });
+});
+// ───── 반복 항목 추가 (아이콘 버튼) ─────
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('button[data-button="add"]');
+  if (!b) return;
+  var box = b.closest('[data-loops]'), key = box.getAttribute('data-loops');
+  var n = box.querySelectorAll('[data-loop]').length;
+  if (n >= 10) return;
+  setTimeout(function () { box.insertAdjacentHTML('beforeend', LOOP[key](n)); }, 60);
+});
+
+// ───── 단계: 실제는 폼 제출 = 저장 후 새로고침. 여기선 화면만 바꿈 ─────
+var cur = +(new URLSearchParams(location.search).get('step') || 1);
+function show(n) {
+  cur = n;
+  document.getElementById('body').innerHTML = STEP[n]();
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-step') === n); });
+  var next = document.getElementById('btnNext');
+  next.hidden = n >= 4;
+  history.replaceState(null, '', '?step=' + n);
+}
+// 실제: '다음' → 사이트 확인창 "설정을 저장하시겠습니까?" [확인][취소] → 확인하면 저장 후 새로고침
+window.goNext = function () {
+  window.__nextClicks = (window.__nextClicks || 0) + 1;
+  var m = document.createElement('div');
+  m.className = 'layerPopup';
+  m.innerHTML = '<div class="layerContent"><p>설정을 저장하시겠습니까?</p><div class="btns"><button type="button" class="ok">확인</button><button type="button" class="no">취소</button></div></div>';
+  document.body.appendChild(m);
+  m.querySelector('.ok').onclick = function () { m.remove(); window.__nextCount = (window.__nextCount || 0) + 1; setTimeout(function () { show(cur + 1); }, 150); };
+  m.querySelector('.no').onclick = function () { m.remove(); };
+};
+show(cur);
+</script>
+</body>
+</html>

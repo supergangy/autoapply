@@ -1,0 +1,5 @@
+# 개인정보 — 절대 커밋/공유하지 않음
+private/
+*.profile.json
+autoapply-profile-*.json
+.claude/settings.local.json

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>다른 기관 입사지원서 (우대사항 이름이 다름)</title>
+<style>
+  body { font: 14px sans-serif; margin: 20px; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+</style>
+</head>
+<body>
+<!-- 리크루터에서 고른 우대사항을 다른 사이트(다른 이름·다른 선택지)에서 다시 쓰는지 보는 화면 -->
+<h2>우대사항</h2>
+<table>
+  <tr><th>청년 여부</th><td><label><input type="radio" name="youth" value="Y">예</label> <label><input type="radio" name="youth" value="N">아니오</label></td></tr>
+  <tr><th><label for="single">한부모가족 해당 여부</label></th><td><select id="single" name="single"><option value="">선택</option><option value="1">해당</option><option value="2">미해당</option></select></td></tr>
+  <tr><th><label for="selfreliance">자립준비청년</label></th><td><select id="selfreliance" name="selfreliance"><option value="">선택</option><option value="1">대상</option><option value="2">비대상</option></select></td></tr>
+  <tr><th>공공기관 청년인턴 경험</th><td><label><input type="radio" name="intern" value="Y">있음</label> <label><input type="radio" name="intern" value="N">없음</label></td></tr>
+  <tr><th><label for="hs">고졸 여부</label></th><td><select id="hs" name="hs"><option value="">선택</option><option value="Y">예</option><option value="N">아니오</option></select></td></tr>
+</table>
+</body>
+</html>

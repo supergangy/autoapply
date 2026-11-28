@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>AutoApply 테스트 하네스</title>
+<style>
+  body { margin: 0; font: 13px/1.45 "Malgun Gothic", system-ui, sans-serif; background: #f8fafc; color: #111; }
+  .bar { display: flex; gap: 6px; align-items: center; padding: 8px 12px; background: #0f172a; color: #fff; flex-wrap: wrap; }
+  .bar button, .bar select { font: inherit; padding: 4px 10px; border-radius: 6px; border: 0; cursor: pointer; }
+  .bar label { display: flex; gap: 4px; align-items: center; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; height: calc(100vh - 44px); }
+  iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+  .side { overflow: auto; border-left: 1px solid #cbd5e1; padding: 10px; }
+  #tests table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  #tests td { border-bottom: 1px solid #e2e8f0; padding: 3px 4px; vertical-align: top; word-break: break-all; }
+  .pass { color: #15803d; font-weight: 700; } .fail { color: #b91c1c; font-weight: 700; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 11.5px; background: #fff; border: 1px solid #e2e8f0; padding: 8px; }
+  .sum { font-size: 15px; font-weight: 700; margin: 4px 0 8px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>AutoApply 하네스</strong>
+  <select id="fixture">
+    <option value="fixtures/ncs-standard.html">NCS 표준 모의 지원서</option>
+    <option value="fixtures/fairy-kaist.html">fairy.im 모의 (KAIST 구조, 한 화면)</option>
+    <option value="fixtures/fairy-kaist.html?steps=1">fairy.im 모의 (5단계 — 다음 버튼)</option>
+    <option value="fixtures/jobnlab-nmkl.html?page=auth">잡앤랩 모의 — 인증 화면</option>
+    <option value="fixtures/jobnlab-nmkl.html?page=resume">잡앤랩 모의 — 지원서 작성 화면</option>
+    <option value="fixtures/airecruit-khis.html">AI-Recruit 모의 — 한국보건의료정보원 (3단계)</option>
+    <option value="fixtures/recruiter-keis.html">리크루터 모의 — 한국고용정보원 (기본정보)</option>
+    <option value="fixtures/recruiter-keis.html?step=3">리크루터 모의 — 자격/시험</option>
+  </select>
+  <button id="btnScan">분석</button>
+  <button id="btnFill">채우기 (샘플 프로필)</button>
+  <button id="btnAuto">채우고 다음 단계로</button>
+  <button id="btnClear">표시 지우기</button>
+  <button id="btnReload">새로고침</button>
+  <button id="btnTest">자동 테스트 (전체)</button>
+  <label><input type="checkbox" id="overwrite"> 덮어쓰기</label>
+  <label><input type="checkbox" id="blind"> 학교명 블라인드</label>
+</div>
+<div class="main">
+  <iframe id="frame"></iframe>
+  <div class="side"><div id="tests"></div><pre id="out">분석/채우기/자동 테스트를 눌러 보세요.</pre></div>
+</div>
+
+<script src="../extension/shared/schema.js"></script>
+<script src="../extension/shared/sample-profile.js"></script>
+<script src="../extension/content/util.js"></script>
+<script src="../extension/content/dictionary.js"></script>
+<script src="../extension/content/adapters.js"></script>
+<script src="../extension/content/sites/fairy.js"></script>
+<script src="../extension/content/sites/jobnlab.js"></script>
+<script src="../extension/content/sites/airecruit.js"></script>
+<script src="../extension/content/sites/recruiter.js"></script>
+<script src="../extension/content/sites/yonsei.js"></script>
+<script src="../extension/content/scanner.js"></script>
+<script src="../extension/content/filler.js"></script>
+<script src="../extension/content/panel.js"></script>
+<script src="../extension/content/autopilot.js"></script>
+<script src="../extension/content/main.js"></script>
+<script src="harness.js"></script>
+</body>
+</html>

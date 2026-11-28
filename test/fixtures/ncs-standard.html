@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>[테스트] OO공사 입사지원서 (NCS 표준 양식 모의)</title>
+<style>
+  body { font: 13px/1.5 "Malgun Gothic", sans-serif; margin: 0; background: #f3f4f6; color: #222; }
+  header { background: #1e3a8a; color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; }
+  .wrap { max-width: 980px; margin: 20px auto; background: #fff; padding: 20px 28px 40px; }
+  .tit-area { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; }
+  h3.tit { font-size: 16px; margin: 0 0 8px; border-left: 4px solid #1e3a8a; padding-left: 8px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+  th, td { border: 1px solid #d1d5db; padding: 6px 8px; text-align: left; }
+  th { background: #f3f4f6; font-weight: 600; white-space: nowrap; }
+  thead th { text-align: center; }
+  .req { color: #dc2626; }
+  caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  input[type=text], input[type=date], input[type=month], select, textarea { padding: 3px 4px; border: 1px solid #9ca3af; }
+  .w-s { width: 60px; } .w-m { width: 140px; } .w-l { width: 320px; }
+  .btn { padding: 4px 10px; border: 1px solid #6b7280; background: #fff; cursor: pointer; }
+  .lang-item { border: 1px solid #d1d5db; padding: 8px 12px; margin-bottom: 8px; }
+  .lang-item dl { display: grid; grid-template-columns: 80px 1fr 80px 1fr; gap: 6px; margin: 0; }
+  .lang-item dt { font-weight: 600; } .lang-item dd { margin: 0; }
+  .q-item { margin-bottom: 16px; }
+  .q-item .q { font-weight: 600; margin: 0 0 4px; }
+  .q-item textarea { width: 100%; height: 90px; }
+  .counter { text-align: right; color: #6b7280; }
+  .bottom { margin-top: 30px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <strong>OO공사 채용</strong>
+  <form onsubmit="return false"><input type="search" name="q" placeholder="검색어 입력"></form>
+</header>
+
+<div class="wrap">
+<form id="applyForm" onsubmit="window.__submitted = true; alert('제출됨'); return false;">
+
+  <div class="tit-area"><h3 class="tit">지원정보</h3></div>
+  <table>
+    <caption>지원정보</caption>
+    <tr><th>지원분야 <span class="req">*</span></th>
+      <td><select id="job"><option value="">선택하세요</option><option>사무(경영)</option><option>사무(회계)</option><option>전산</option></select></td></tr>
+  </table>
+
+  <div class="tit-area"><h3 class="tit">인적사항</h3></div>
+  <table>
+    <caption>인적사항 입력</caption>
+    <colgroup><col style="width:140px"><col></colgroup>
+    <tr>
+      <th>성명 <span class="req">*</span></th>
+      <td>한글 <input type="text" id="name_kr" name="korNm" class="w-m"> &nbsp; 영문 <input type="text" id="name_en" name="engNm" class="w-m"></td>
+    </tr>
+    <tr>
+      <th>생년월일 <span class="req">*</span></th>
+      <td>
+        <select id="birth_y" name="birthY"><option value="">선택</option></select> 년
+        <select id="birth_m" name="birthM"><option value="">선택</option></select> 월
+        <select id="birth_d" name="birthD"><option value="">선택</option></select> 일
+      </td>
+    </tr>
+    <tr>
+      <th>성별</th>
+      <td>
+        <input type="radio" name="gender" id="g_m" value="M"><label for="g_m">남</label>
+        <input type="radio" name="gender" id="g_f" value="F"><label for="g_f">여</label>
+      </td>
+    </tr>
+    <tr>
+      <th>휴대전화 <span class="req">*</span></th>
+      <td>
+        <select id="hp1" name="hp1"><option>010</option><option>011</option><option>016</option><option>017</option><option>019</option></select>
+        - <input type="text" id="hp2" name="hp2" maxlength="4" class="w-s">
+        - <input type="text" id="hp3" name="hp3" maxlength="4" class="w-s">
+      </td>
+    </tr>
+    <tr>
+      <th>자택전화</th>
+      <td><input type="text" id="tel" name="tel" maxlength="13" placeholder="02-000-0000" class="w-m"></td>
+    </tr>
+    <tr>
+      <th>이메일 <span class="req">*</span></th>
+      <td>
+        <input type="text" id="email1" name="email1" class="w-m"> @
+        <input type="text" id="email2" name="email2" class="w-m">
+        <select id="email_sel" onchange="onEmailSel(this)">
+          <option value="">선택하세요</option>
+          <option value="naver.com">naver.com</option>
+          <option value="gmail.com">gmail.com</option>
+          <option value="daum.net">daum.net</option>
+          <option value="direct">직접입력</option>
+        </select>
+      </td>
+    </tr>
+    <tr>
+      <th>주소 <span class="req">*</span></th>
+      <td>
+        <input type="text" id="zip" name="zipNo" readonly maxlength="5" class="w-s">
+        <button type="button" class="btn" onclick="alert('주소검색 팝업(모의)')">우편번호 검색</button><br>
+        <input type="text" id="addr1" name="addr1" readonly class="w-l">
+        <input type="text" id="addr2" name="addr2" placeholder="상세주소" class="w-m">
+      </td>
+    </tr>
+  </table>
+
+  <div class="tit-area"><h3 class="tit">병역사항</h3></div>
+  <table>
+    <caption>병역사항 입력</caption>
+    <colgroup><col style="width:140px"><col><col style="width:140px"><col></colgroup>
+    <tr>
+      <th>병역구분</th>
+      <td><select id="mil_status" onchange="onMilStatus(this)"><option value="">선택</option><option>군필</option><option>미필</option><option>면제</option><option>해당없음</option></select></td>
+      <th>군별</th>
+      <td><select id="mil_branch" disabled><option value="">선택</option><option>육군</option><option>해군</option><option>공군</option><option>해병대</option><option>기타</option></select></td>
+    </tr>
+    <tr>
+      <th>계급</th>
+      <td><select id="mil_rank" disabled><option value="">선택</option><option>이병</option><option>일병</option><option>상병</option><option>병장</option><option>하사</option></select></td>
+      <th>전역구분</th>
+      <td><select id="mil_discharge" disabled><option value="">선택</option><option>만기제대</option><option>의가사제대</option><option>의병제대</option><option>소집해제</option><option>기타</option></select></td>
+    </tr>
+    <tr>
+      <th>복무기간</th>
+      <td colspan="3">
+        <input type="text" id="mil_start" placeholder="YYYY.MM.DD" class="w-m" disabled> ~
+        <input type="text" id="mil_end" placeholder="YYYY.MM.DD" class="w-m" disabled>
+      </td>
+    </tr>
+  </table>
+
+  <div class="tit-area"><h3 class="tit">우대사항</h3></div>
+  <table>
+    <caption>우대사항 입력</caption>
+    <colgroup><col style="width:140px"><col><col style="width:140px"><col></colgroup>
+    <tr>
+      <th>보훈대상</th>
+      <td><label><input type="radio" name="vet" id="vet_y" value="Y"> 대상</label> <label><input type="radio" name="vet" id="vet_n" value="N"> 비대상</label></td>
+      <th>장애여부</th>
+      <td><label><input type="radio" name="dis" id="dis_y" value="Y"> 해당</label> <label><input type="radio" name="dis" id="dis_n" value="N"> 비해당</label></td>
+    </tr>
+    <tr>
+      <th>지역인재</th>
+      <td colspan="3"><input type="checkbox" id="local_chk" value="Y"><label for="local_chk">해당 (최종학교 소재지 기준)</label></td>
+    </tr>
+  </table>
+
+  <div class="tit-area"><h3 class="tit">학력사항</h3></div>
+  <table id="eduTable">
+    <caption>학력사항 입력</caption>
+    <thead>
+      <tr><th rowspan="2">구분</th><th rowspan="2">학교명</th><th rowspan="2">전공</th><th rowspan="2">입학년월</th><th rowspan="2">졸업년월</th><th rowspan="2">졸업구분</th><th colspan="2">학점</th></tr>
+      <tr><th>취득</th><th>만점</th></tr>
+    </thead>
+    <tbody>
+      <tr><th>고등학교</th>
+        <td><input type="text" name="edu_school[]" class="w-m"></td><td><input type="text" name="edu_major[]" class="w-s"></td>
+        <td><input type="month" name="edu_in[]"></td><td><input type="month" name="edu_out[]"></td>
+        <td><select name="edu_status[]"><option value="">선택</option><option>졸업</option><option>졸업예정</option><option>수료</option><option>중퇴</option></select></td>
+        <td><input type="text" name="edu_gpa[]" class="w-s"></td>
+        <td><select name="edu_gpamax[]"><option value="">선택</option><option>4.5</option><option>4.3</option><option>4.0</option><option>100</option></select></td></tr>
+      <tr><th>대학교</th>
+        <td><input type="text" name="edu_school[]" class="w-m"></td><td><input type="text" name="edu_major[]" class="w-s"></td>
+        <td><input type="month" name="edu_in[]"></td><td><input type="month" name="edu_out[]"></td>
+        <td><select name="edu_status[]"><option value="">선택</option><option>졸업</option><option>졸업예정</option><option>수료</option><option>중퇴</option></select></td>
+        <td><input type="text" name="edu_gpa[]" class="w-s"></td>
+        <td><select name="edu_gpamax[]"><option value="">선택</option><option>4.5</option><option>4.3</option><option>4.0</option><option>100</option></select></td></tr>
+      <tr><th>대학원</th>
+        <td><input type="text" name="edu_school[]" class="w-m"></td><td><input type="text" name="edu_major[]" class="w-s"></td>
+        <td><input type="month" name="edu_in[]"></td><td><input type="month" name="edu_out[]"></td>
+        <td><select name="edu_status[]"><option value="">선택</option><option>졸업</option><option>졸업예정</option><option>수료</option><option>중퇴</option></select></td>
+        <td><input type="text" name="edu_gpa[]" class="w-s"></td>
+        <td><select name="edu_gpamax[]"><option value="">선택</option><option>4.5</option><option>4.3</option><option>4.0</option><option>100</option></select></td></tr>
+    </tbody>
+  </table>
+
+  <div class="section">
+    <div class="tit-area"><h3 class="tit">교육사항</h3><button type="button" class="btn" onclick="addRow('trainTable')">+ 추가</button></div>
+    <table id="trainTable">
+      <thead><tr><th>교육과정명</th><th>교육기관</th><th>교육기간</th><th>이수시간</th><th>주요내용</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><input type="text" name="train_name[]" class="w-m"></td>
+          <td><input type="text" name="train_org[]" class="w-m"></td>
+          <td><input type="date" name="train_from[]"> ~ <input type="date" name="train_to[]"></td>
+          <td><input type="text" name="train_hours[]" class="w-s"></td>
+          <td><input type="text" name="train_desc[]" class="w-m"></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="tit-area"><h3 class="tit">자격사항</h3></div>
+    <table id="certTable">
+      <thead><tr><th>자격증명</th><th>발급기관</th><th>취득일자</th><th>자격번호</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><input type="text" name="cert_name[]" class="w-m"></td>
+          <td><input type="text" name="cert_org[]" class="w-m"></td>
+          <td><input type="text" name="cert_date[]" placeholder="YYYYMMDD" maxlength="8" class="w-m"></td>
+          <td><input type="text" name="cert_no[]" class="w-m"></td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="text-align:right"><button type="button" class="btn" onclick="addRow('certTable')">자격증 추가</button></div>
+  </div>
+
+  <div class="tit-area"><h3 class="tit">어학사항</h3></div>
+  <div class="lang-item">
+    <dl>
+      <dt>시험명</dt><dd><select name="lang_test1"><option value="">선택</option><option>TOEIC</option><option>TOEFL</option><option>TEPS</option><option>TOEIC Speaking</option><option>OPIc</option></select></dd>
+      <dt>점수</dt><dd><input type="text" name="lang_score1" class="w-s"></dd>
+      <dt>등급</dt><dd><input type="text" name="lang_grade1" class="w-s"></dd>
+      <dt>취득일</dt><dd><input type="date" name="lang_date1"></dd>
+    </dl>
+  </div>
+  <div class="lang-item">
+    <dl>
+      <dt>시험명</dt><dd><select name="lang_test2"><option value="">선택</option><option>TOEIC</option><option>TOEFL</option><option>TEPS</option><option>TOEIC Speaking</option><option>OPIc</option></select></dd>
+      <dt>점수</dt><dd><input type="text" name="lang_score2" class="w-s"></dd>
+      <dt>등급</dt><dd><input type="text" name="lang_grade2" class="w-s"></dd>
+      <dt>취득일</dt><dd><input type="date" name="lang_date2"></dd>
+    </dl>
+  </div>
+
+  <div class="tit-area"><h3 class="tit">경력사항</h3></div>
+  <table id="careerTable">
+    <thead><tr><th>근무기관</th><th>부서</th><th>직위</th><th>근무기간</th><th>담당업무</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><input type="text" name="car_org[]" class="w-m"></td>
+        <td><input type="text" name="car_dept[]" class="w-s"></td>
+        <td><input type="text" name="car_pos[]" class="w-s"></td>
+        <td>
+          <select name="car_sy[]" class="yy"></select><select name="car_sm[]" class="mm"></select> ~
+          <select name="car_ey[]" class="yy"></select><select name="car_em[]" class="mm"></select>
+        </td>
+        <td><input type="text" name="car_duty[]" class="w-l"></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="tit-area"><h3 class="tit">경험사항</h3></div>
+  <table>
+    <caption>경험사항 입력</caption>
+    <colgroup><col style="width:140px"><col></colgroup>
+    <tr><th>소속조직</th><td><input type="text" id="exp_org" class="w-l"></td></tr>
+    <tr><th>역할</th><td><input type="text" id="exp_role" class="w-m"></td></tr>
+    <tr><th>활동기간</th><td><input type="date" id="exp_from"> ~ <input type="date" id="exp_to"></td></tr>
+    <tr><th>활동내용</th><td><textarea id="exp_desc" rows="3" style="width:100%" oninput="document.getElementById('exp_count').textContent=this.value.length"></textarea>
+      <div class="counter"><span id="exp_count">0</span>자</div></td></tr>
+  </table>
+
+  <div class="tit-area"><h3 class="tit">자기소개서</h3></div>
+  <div class="q-item">
+    <p class="q">1. 우리 공사에 지원한 동기와 입사 후 포부를 기술하시오. (500자 이내)</p>
+    <textarea id="essay1" name="essay1" onkeyup="cnt(this)"></textarea>
+    <div class="counter"><span>0</span> / 500자</div>
+  </div>
+  <div class="q-item">
+    <p class="q">2. 공동의 목표를 위해 다른 사람과 협력했던 경험을 구체적으로 기술하시오.</p>
+    <textarea id="essay2" name="essay2" maxlength="1000" onkeyup="cnt(this)"></textarea>
+    <div class="counter"><span>0</span> / 1000자</div>
+  </div>
+  <div class="q-item">
+    <p class="q">3. 직업윤리를 지키기 위해 노력했던 경험을 기술하시오. (1,500 byte 이내)</p>
+    <textarea id="essay3" name="essay3" onkeyup="cnt(this)"></textarea>
+  </div>
+
+  <div class="bottom">
+    <button type="button" class="btn" id="btnTempSave" onclick="window.__tempSaved = true">임시저장</button>
+    <button type="submit" class="btn" id="btnSubmit">최종 제출</button>
+  </div>
+</form>
+</div>
+
+<script>
+  // 년/월/일 셀렉트 채우기
+  (function () {
+    const y = document.getElementById('birth_y'), m = document.getElementById('birth_m'), d = document.getElementById('birth_d');
+    for (let i = 2010; i >= 1960; i--) y.add(new Option(String(i), String(i)));
+    for (let i = 1; i <= 12; i++) m.add(new Option(String(i).padStart(2, '0'), String(i).padStart(2, '0')));
+    for (let i = 1; i <= 31; i++) d.add(new Option(String(i).padStart(2, '0'), String(i).padStart(2, '0')));
+    for (const s of document.querySelectorAll('select.yy')) { s.add(new Option('년', '')); for (let i = 2026; i >= 2000; i--) s.add(new Option(String(i), String(i))); }
+    for (const s of document.querySelectorAll('select.mm')) { s.add(new Option('월', '')); for (let i = 1; i <= 12; i++) s.add(new Option(String(i), String(i))); }
+  })();
+
+  function onEmailSel(sel) {
+    const e2 = document.getElementById('email2');
+    if (sel.value === 'direct' || sel.value === '') { e2.readOnly = false; e2.value = ''; }
+    else { e2.value = sel.value; e2.readOnly = true; }
+  }
+
+  // 군필일 때만 세부 칸 활성화 (사이트에서 흔한 동작)
+  function onMilStatus(sel) {
+    const on = sel.value === '군필';
+    for (const id of ['mil_branch', 'mil_rank', 'mil_discharge', 'mil_start', 'mil_end']) document.getElementById(id).disabled = !on;
+  }
+
+  function addRow(tableId) {
+    const tb = document.getElementById(tableId).tBodies[0];
+    const last = tb.rows[tb.rows.length - 1];
+    if (tb.rows.length >= 5) { alert('최대 5개까지 입력할 수 있습니다.'); return; }
+    const row = last.cloneNode(true);
+    for (const el of row.querySelectorAll('input,select,textarea')) { if (el.tagName === 'SELECT') el.selectedIndex = 0; else el.value = ''; }
+    // 실제 사이트처럼 약간 늦게 추가
+    setTimeout(() => tb.appendChild(row), 120);
+  }
+
+  function cnt(ta) { const c = ta.parentElement.querySelector('.counter span'); if (c) c.textContent = ta.value.length; }
+</script>
+</body>
+</html>

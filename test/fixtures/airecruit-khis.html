@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="autoapply-adapter" content="airecruit">
+<title>Vendor</title>
+<!--
+  AI-Recruit(*.ai-recruit.kr) 모의 지원서 — 한국보건의료정보원 2026년 6차 구조 (2026-11-23 라이브 화면 읽기 전용 수집 기준).
+  Angular Material 모양(mat-stepper, mat-form-field, mat-select + cdk 오버레이 목록, mat-radio, 날짜칸, 날짜범위, mat-autocomplete)을
+  순수 JS로 흉내 냄. 칸 구성·라벨·'추가입력'·'/700' 글자수는 실제와 같음.
+  실제와 다른 점: 값은 모두 비어 있음(실제는 사용자가 예전에 저장한 값이 있음), 선택지 목록 일부 추정,
+  경험사항·수상내역 블록의 칸 구성 추정(실제 화면엔 블록 0개라 칸을 못 봄), 저장·검증은 단순화.
+-->
+<style>
+  body { font: 14px/1.5 "Noto Sans KR", sans-serif; margin: 0; background: #f8fafc; color: #111; }
+  .wrap { max-width: 900px; margin: 0 auto; background: #fff; padding: 20px 28px 60px; }
+  .topbar { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+  .stepper-header { display: flex; gap: 16px; margin: 16px 0; }
+  .mat-step-header { padding: 6px 10px; cursor: pointer; }
+  .mat-step-header[aria-selected="true"] { color: #2563eb; }
+  .mat-horizontal-stepper-content[aria-expanded="false"] { visibility: hidden; height: 0; overflow: hidden; }
+  .hdr { font-size: 18px; font-weight: 700; border-bottom: 1px solid #d1d5db; margin: 26px 0 8px; }
+  .custom-form-label { font-size: 14px; font-weight: 500; margin-top: 12px; }
+  mat-form-field { display: block; margin: 4px 0; }
+  .mi, textarea { width: 100%; padding: 6px; border: 1px solid #bbb; box-sizing: border-box; font: inherit; }
+  textarea { height: 80px; }
+  mat-select { display: block; border: 1px solid #bbb; padding: 6px; cursor: pointer; min-height: 20px; }
+  .mat-mdc-select-placeholder { color: #9ca3af; }
+  .range { display: flex; gap: 6px; align-items: center; }
+  .range input { width: 45%; padding: 6px; border: 1px solid #bbb; }
+  .cdk-overlay-container { position: fixed; inset: 0; pointer-events: none; z-index: 1000; }
+  .cdk-overlay-backdrop { position: absolute; inset: 0; pointer-events: auto; }
+  .cdk-overlay-pane { position: absolute; top: 120px; left: 120px; pointer-events: auto; background: #fff; border: 1px solid #888; min-width: 240px; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+  mat-option { display: block; padding: 6px 10px; cursor: pointer; }
+  mat-option:hover { background: #eef2ff; }
+  mat-radio-group { display: flex; gap: 18px; }
+  .block { border-left: 3px solid #e5e7eb; padding-left: 10px; margin: 8px 0; }
+  .add { padding: 30px; }
+  .add button, .nav button { width: 100%; padding: 8px; font-weight: 700; }
+  .counter { text-align: right; color: #6b7280; }
+  .err { color: #dc2626; font-size: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<app-root ng-version="17.2.2">
+<div class="wrap">
+  <div class="topbar">
+    <span>저장일시: -</span>
+    <button type="button" mat-flat-button onclick="window.__saved = (window.__saved || 0) + 1">저장하기</button>
+    <button type="button" mat-flat-button onclick="window.__submitted = true">제출하기</button>
+  </div>
+  <div id="stepper" class="mat-stepper-horizontal">
+    <div class="stepper-header" role="tablist">
+      <div class="mat-step-header" role="tab" aria-selected="true"><div class="mat-step-label"><div class="mat-step-text-label">기본정보</div></div></div>
+      <div class="mat-step-header" role="tab" aria-selected="false"><div class="mat-step-label"><div class="mat-step-text-label">입사지원</div></div></div>
+      <div class="mat-step-header" role="tab" aria-selected="false"><div class="mat-step-label"><div class="mat-step-text-label">자기소개서</div></div></div>
+    </div>
+    <div class="mat-horizontal-stepper-content" role="tabpanel" aria-expanded="true" id="step0"></div>
+    <div class="mat-horizontal-stepper-content" role="tabpanel" aria-expanded="false" id="step1"></div>
+    <div class="mat-horizontal-stepper-content" role="tabpanel" aria-expanded="false" id="step2"></div>
+  </div>
+  <div id="preview" hidden>
+    <div class="hdr">지원서 미리보기</div>
+    <p>내용을 확인한 뒤 상단의 제출하기를 눌러 주세요.</p>
+  </div>
+</div>
+</app-root>
+<div class="cdk-overlay-container"></div>
+<script>
+'use strict';
+var uid = 0;
+var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); };
+var H = function (t) { return '<form novalidate><form-header-element><div class="w-full min-h-2 border-b border-b-gray-300 font-bold hdr" style="font-size: 18px;">' + t + '</div></form-header-element></form>'; };
+var LBL = function (t, req) { return '<div class="custom-form-label"> ' + t + (req === false ? '' : ' *') + '</div>'; };
+var F = {
+  text: function (l, attrs) { return '<form-text-element><div>' + LBL(l) + '<mat-form-field><input matinput class="mi" formcontrolname="inputCtrl" required aria-required="true" placeholder="내용을 입력해주세요" ' + (attrs || '') + ' id="mat-input-' + (++uid) + '"></mat-form-field></div></form-text-element>'; },
+  number: function (l) { return F.text(l, 'type="number"'); },
+  date: function (l) { return '<form-date-element><div>' + LBL(l) + '<mat-form-field><input matinput class="mi mat-datepicker-input" formcontrolname="dateCtrl" required aria-required="true" aria-haspopup="dialog" id="mat-input-' + (++uid) + '"><mat-datepicker-toggle><button type="button" aria-label="Open calendar"></button></mat-datepicker-toggle></mat-form-field></div></form-date-element>'; },
+  range: function (l) { return '<form-period-element><div>' + LBL(l) + '<mat-form-field><mat-date-range-input role="group" class="range"><input placeholder="시작 일자" formcontrolname="from" id="mat-input-' + (++uid) + '"> – <input placeholder="종료 일자" formcontrolname="to" id="mat-input-' + (++uid) + '"></mat-date-range-input></mat-form-field></div></form-period-element>'; },
+  select: function (l, opts, fcn) { return '<form-select-element><div>' + LBL(l) + '<mat-form-field><mat-select formcontrolname="' + (fcn || 'selectCtrl') + '" aria-required="true" data-options="' + esc(opts.join('|')) + '"></mat-select></mat-form-field></div></form-select-element>'; },
+  auto: function (l) { return '<form-autocomplete-element><div>' + LBL(l) + '<mat-form-field><input type="text" matinput class="mi mat-mdc-autocomplete-trigger" formcontrolname="autoCompleteCtrl" required aria-required="true" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" id="mat-input-' + (++uid) + '"></mat-form-field></div></form-autocomplete-element>'; },
+  radio: function (head, q) {
+    var g = ++uid;
+    var rb = function (t) { var id = 'mat-radio-' + (++uid) + '-input'; return '<mat-radio-button class="mat-mdc-radio-button"><div class="mdc-form-field"><div class="mdc-radio"><input type="radio" class="mdc-radio__native-control" id="' + id + '" name="mat-radio-group-' + g + '" value="' + t + '"></div><label class="mdc-label" for="' + id + '">' + t + '</label></div></mat-radio-button>'; };
+    return H(head) + '<form-radio-element><div>' + LBL(q) + '<mat-radio-group role="radiogroup" formcontrolname="radioCtrl" aria-required="true">' + rb('해당') + rb('비해당') + '</mat-radio-group></div></form-radio-element>';
+  },
+  textarea: function (q) { return '<form-textarea-element><div><div>' + q + ' *</div><mat-form-field><textarea formcontrolname="textareaCtrl" required aria-required="true" placeholder="내용을 입력해주세요"></textarea></mat-form-field><div class="counter">/700</div></div></form-textarea-element>'; },
+};
+var ADD = function (key) { return '<div class="add" data-add="' + key + '"><button type="button" mat-flat-button class="w-full font-bold" onclick="addBlock(\'' + key + '\')"><mat-icon role="img"></mat-icon>추가입력</button></div>'; };
+var BLOCK = {
+  lang: function () { return F.select('어학시험명', ['TOEIC', 'TOEIC Speaking', 'TOEFL iBT', 'TEPS', 'NEW TEPS', 'OPIc', 'JPT', 'JLPT', 'HSK', 'G-TELP']) + F.select('발급기관', ['ETS(Educational Testing Service)', '한국TOEIC위원회', '서울대학교 TEPS관리위원회', 'ACTFL', '기타']) + F.number('취득점수') + F.select('사이버국가고시센터 사전등록 여부', ['등록', '미등록']) + F.text('응시번호') + F.date('응시일'); },
+  hs: function () { return F.select('졸업여부', ['졸업', '졸업예정', '중퇴', '검정고시']); },
+  univ: function () { return F.select('구분', ['전문학사', '학사']) + F.text('전공명') + F.select('졸업여부', ['졸업', '졸업예정', '수료', '재학', '중퇴']); },
+  grad: function () { return F.select('구분', ['석사', '박사']) + F.text('전공명') + F.select('졸업여부', ['졸업', '졸업예정', '수료', '재학']); },
+  course: function () { return F.select('구분', ['고등학교', '대학교', '대학원']) + F.text('과목명') + F.select('이수학점', ['1', '2', '3', '4', '5', '6']) + F.text('교육내용'); },
+  voc: function () { return F.text('과정명') + F.text('교육기관') + F.number('이수시간') + F.text('교육내용'); },
+  career: function () { return F.text('근무기관명') + F.text('근무부서') + F.range('근무기간') + F.text('직급(위)') + F.select('고용형태', ['정규직', '계약직', '인턴', '파견직', '기타']) + F.text('담당업무') + F.select('재직여부', ['재직', '퇴사']); },
+  exp: function () { return F.select('구분', ['봉사활동', '동아리', '대외활동', '기타']) + F.text('기관명') + F.text('역할') + F.range('활동기간') + F.text('활동내용'); },
+  award: function () { return F.text('수상명') + F.text('수여기관') + F.date('수상일') + F.text('수상내용'); },
+  cert: function () { return F.select('구분(가산점 해당 자격증)', ['해당', '미해당']) + F.auto('자격증명') + F.text('발급기관') + F.text('자격증번호') + F.date('취득일'); },
+};
+// 가산점 대상 자격증 표 (사용자 Chrome 화면 기준). ?nobonus=1 이면 표 없음
+var BONUS_TABLE = '<div class="bonus"><table border="1"><tr><td>2점</td><td>간호사, 정보보안기사, 보건의료정보관리사</td></tr><tr><td>1점</td><td>정보처리기사</td></tr></table>' +
+  '<p style="color:#dc2626;font-weight:700">※가산점 해당 자격증 입력시 대상자격증에 나오는 명칭으로 기재해주시기 바랍니다.</p></div>';
+var region = function (key, n) { var s = '<div class="region" data-region="' + key + '">'; for (var i = 0; i < n; i++) s += '<div class="block">' + BLOCK[key]() + '</div>'; return s + '</div>' + ADD(key); };
+window.addBlock = function (key) {
+  var r = document.querySelector('.region[data-region="' + key + '"]');
+  if (r.children.length >= 10) return;
+  setTimeout(function () { r.insertAdjacentHTML('beforeend', '<div class="block">' + BLOCK[key]() + '</div>'); initSelects(r.lastElementChild); }, 80);
+};
+
+document.getElementById('step0').innerHTML =
+  '<mat-form-field class="mt-5 w-full"><label class="mdc-floating-label"><mat-label>지원자격</mat-label></label>' +
+  '<mat-select formcontrolname="qualification" placeholder="지원자격을 선택해주세요" data-options="전산 중급 기술자 (진료정보교류 시스템)|행정 가등급 (특수전문기관)|행정 나등급 (보훈제한경쟁)"></mat-select></mat-form-field>' +
+  '<div>기본정보를 확인해 주세요. 공고알림은 인증된 정보를 통해 이루어집니다.</div>' +
+  '<mat-form-field><label class="mdc-floating-label"><mat-label>이름</mat-label></label><input matinput class="mi" disabled value="김인증" id="mat-input-' + (++uid) + '"></mat-form-field>' +
+  '<mat-form-field><label class="mdc-floating-label"><mat-label>전화번호</mat-label></label><input matinput class="mi" disabled value="01000000000" id="mat-input-' + (++uid) + '"></mat-form-field>' +
+  '<mat-form-field><label class="mdc-floating-label"><mat-label>이메일</mat-label></label><input matinput class="mi" disabled value="kim.auth@example.com" id="mat-input-' + (++uid) + '"></mat-form-field>' +
+  '<div class="nav"><button type="button" mat-flat-button onclick="goNext(0)">다음으로</button></div>';
+
+document.getElementById('step1').innerHTML =
+  H('추가 인적사항') + F.date('출생월일') + F.text('비상연락처', 'maxlength="13"') +
+  H('공통자격 요건') + F.select('공통자격 요건에 모두 충족하십니까?', ['네, 모두 충족합니다.', '아니오']) + F.select('병역 구분', ['군필', '미필', '면제', '해당없음']) +
+  H('공통 우대사항') +
+  F.radio('취업지원 대상자(보훈)', '「국가유공자 등 예우 및 지원에 관한 법률」및「보훈보상대상자지원에 관한 법률」등에 의한 ‘취업지원대상자’에 해당하십니까?') +
+  F.radio('장애인', '「장애인고용촉진 및 직업재활법 시행령」 에 따른 장애인에 해당하십니까?') +
+  F.radio('저소득층', '「국민기초생활 보장법」에 따른 수급(권)자에 해당하십니까?') +
+  F.radio('비수도권 지역인재', '「지방대학 및 지역균형인재 육성에 관한 법률」에 의한 지방대학을 졸업한 사람에 해당하십니까?') +
+  F.radio('북한이탈주민· 다문화가족', '「북한이탈주민의 보호 및 정착지원에 관한 법률」에 따른 북한이탈주민 및 「다문화가족지원법」에 따른 다문화가족에 해당하십니까?') +
+  F.radio('자립준비 청년', '「아동복지법」 제16조 및 제16조의3에 따라 보호조치가 종료되거나 해당 시설에서 퇴소한 자, 「청년고용촉진 특별법 시행령」에 따른 ‘청년’에 해당하십니까?') +
+  F.radio('기간제 근로자', '채용 공고일 기준 최근 3년 내, 1년 이상 법인(한국보건의료정보원)에서 근무한 기간제 근로자로서 근무성적평정 "가"평가를 받지 않은사람에 해당하십니까?') +
+  H('어학능력') + region('lang', 1) +
+  H('학력사항') + H('고등학교') + region('hs', 1) + H('대학교') + region('univ', 1) + H('대학원') + region('grad', 0) +
+  H('교육사항') + H('학교교육') + region('course', 1) + H('직업교육') + region('voc', 1) +
+  H('경력사항') + region('career', 1) +
+  H('경험 및 수상') + H('경험사항') + region('exp', 0) + H('수상내역') + region('award', 0) +
+  H('자격증') + (new URLSearchParams(location.search).get('nobonus') ? '' : BONUS_TABLE) + region('cert', 1) +
+  '<div class="nav"><button type="button" mat-flat-button onclick="goNext(1)">다음으로</button></div>';
+
+document.getElementById('step2').innerHTML =
+  H('자기소개서') +
+  F.textarea('1. 지원한 분야의 지원 동기 및 일에 대한 평소 자신의 생각과 태도를 기술하여 주세요') +
+  F.textarea('2. 지원분야와 관련한 본인의 경력 및 기술, 경험, 역량, 활동, 연구실적, 주요성과 등을 구체적으로 작성하여 주세요.') +
+  F.textarea('7. 본인이 가지고 있는 경력에 대하여 자세히 기술하여 주세요.') +
+  '<div class="nav"><button type="button" mat-flat-button onclick="goNext(2)">다음으로</button></div>';
+
+// ───── mat-select 흉내: 누르면 cdk 오버레이에 role=listbox / role=option 목록 ─────
+var overlay = document.querySelector('.cdk-overlay-container');
+var openSel = null;
+function selValue(sel) { var v = sel.querySelector('.mat-mdc-select-value-text'); return v ? v.textContent : ''; }
+function renderSel(sel, text) {
+  var ph = sel.getAttribute('placeholder') || '';
+  sel.querySelector('.mat-mdc-select-value').innerHTML = text
+    ? '<span class="mat-mdc-select-value-text"><span class="mat-mdc-select-min-line">' + esc(text) + '</span></span>'
+    : '<span class="mat-mdc-select-placeholder mat-mdc-select-min-line">' + esc(ph) + '</span>';
+  sel.classList.toggle('mat-mdc-select-empty', !text);
+}
+function initSelects(root) {
+  (root || document).querySelectorAll('mat-select:not([role])').forEach(function (sel) {
+    sel.setAttribute('role', 'combobox');
+    sel.setAttribute('aria-haspopup', 'listbox');
+    sel.setAttribute('aria-expanded', 'false');
+    sel.setAttribute('tabindex', '0');
+    sel.id = 'mat-select-' + (++uid);
+    sel.innerHTML = '<div cdk-overlay-origin class="mat-mdc-select-trigger"><div class="mat-mdc-select-value"></div><div class="mat-mdc-select-arrow-wrapper"></div></div>';
+    renderSel(sel, '');
+    sel.querySelector('.mat-mdc-select-trigger').addEventListener('click', function () { openSelect(sel); });
+  });
+}
+// 실제처럼: 자격증 구분(가산점)을 바꾸면 잠시 뒤 그 블록의 다른 칸이 초기화됨
+function afterSelect(sel) {
+  var box = sel.closest('form-select-element');
+  var lbl = box && box.querySelector('.custom-form-label');
+  if (!lbl || lbl.textContent.indexOf('가산점') < 0) return;
+  var block = sel.closest('.block');
+  setTimeout(function () {
+    block.querySelectorAll('input').forEach(function (i) { i.value = ''; if (typeof selectedOf !== 'undefined') selectedOf.delete(i); });
+    window.__bonusResets = (window.__bonusResets || 0) + 1;
+  }, 120);
+}
+function closeSelect() {
+  if (!openSel) return;
+  openSel.setAttribute('aria-expanded', 'false');
+  openSel.removeAttribute('aria-controls');
+  overlay.innerHTML = '';
+  openSel = null;
+}
+function openSelect(sel) {
+  closeSelect();
+  var id = 'mat-select-panel-' + (++uid);
+  var opts = sel.getAttribute('data-options').split('|');
+  overlay.innerHTML = '<div class="cdk-overlay-backdrop cdk-overlay-backdrop-showing"></div><div class="cdk-overlay-pane"><div role="listbox" id="' + id + '" class="mat-mdc-select-panel">' +
+    opts.map(function (o) { return '<mat-option role="option" class="mat-mdc-option"><span class="mdc-list-item__primary-text">' + esc(o) + '</span></mat-option>'; }).join('') + '</div></div>';
+  sel.setAttribute('aria-expanded', 'true');
+  sel.setAttribute('aria-controls', id);
+  openSel = sel;
+  window.__opens = (window.__opens || 0) + 1;
+  overlay.querySelector('.cdk-overlay-backdrop').addEventListener('click', closeSelect);
+  overlay.querySelectorAll('mat-option').forEach(function (o) {
+    o.addEventListener('click', function () { renderSel(sel, o.textContent); closeSelect(); afterSelect(sel); });
+  });
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeSelect(); closeAuto(); } });
+initSelects();
+window.__pick = function (sel, text) { openSelect(sel); var o = Array.prototype.find.call(overlay.querySelectorAll('mat-option'), function (x) { return x.textContent === text; }); o.click(); };
+
+// ───── mat-autocomplete 흉내 (실제 form-autocomplete-element 동작, 2026-11-23 공개 스크립트 확인) ─────
+//  - 입력 0.5초 뒤 서버 검색(여기선 +0.3초) → 목록. 서버는 글자 그대로 부분 일치 (띄어쓰기 그대로)
+//  - 결과가 없으면 입력한 글자 자체를 고를 수 있는 항목(직접 입력, creatable)
+//  - 고른 값만 인정: 칸을 벗어날 때(blur) 고른 값과 다르면 고른 값으로 되돌림 (안 골랐으면 빈칸) — leave()
+var CERTS = ['컴퓨터활용능력1급', '컴퓨터활용능력2급', '한국사능력검정시험1급', '한국사능력검정시험2급', '정보처리기사', '정보처리산업기사', 'SQLD(SQL개발자)'];
+var autoEl = null;
+var acTimer = null;
+var selectedOf = new WeakMap();
+function closeAuto() { if (!autoEl) return; autoEl.setAttribute('aria-expanded', 'false'); autoEl.removeAttribute('aria-controls'); overlay.innerHTML = ''; autoEl = null; }
+document.addEventListener('input', function (e) {
+  var el = e.target;
+  if (!el.matches || !el.matches('input[aria-autocomplete="list"]')) return;
+  if (e.__fromPick) return;
+  clearTimeout(acTimer);
+  var kw = el.value;
+  if (!kw) { closeAuto(); return; }
+  acTimer = setTimeout(function () {
+    closeSelect(); closeAuto();
+    var hits = CERTS.filter(function (c) { return c.indexOf(kw) >= 0; });
+    if (!hits.length) hits = [kw]; // 직접 입력 항목
+    var id = 'mat-autocomplete-' + (++uid);
+    overlay.innerHTML = '<div class="cdk-overlay-pane"><div role="listbox" id="' + id + '" class="mat-mdc-autocomplete-panel">' + hits.map(function (h) { return '<mat-option role="option" class="mat-mdc-option"><span>' + esc(h) + '</span></mat-option>'; }).join('') + '</div></div>';
+    el.setAttribute('aria-expanded', 'true');
+    el.setAttribute('aria-controls', id);
+    autoEl = el;
+    window.__searches = (window.__searches || []).concat(kw);
+    overlay.querySelectorAll('mat-option').forEach(function (o) {
+      o.addEventListener('click', function () { el.value = o.textContent; selectedOf.set(el, o.textContent); closeAuto(); window.__autoPicked = (window.__autoPicked || 0) + 1; });
+    });
+  }, 800);
+}, true);
+document.addEventListener('blur', function (e) {
+  var el = e.target;
+  if (!el.matches || !el.matches('input[aria-autocomplete="list"]')) return;
+  var sel = selectedOf.get(el) || '';
+  if (el.value !== sel) { el.value = sel; window.__leaveReset = (window.__leaveReset || 0) + 1; }
+}, true);
+// 테스트용: 예전에 저장해 둔 값처럼 미리 넣기 (실제처럼 '고른 값' 기록은 없음 → 다시 입력하면 지워짐)
+window.__presetAuto = function (el, text) { el.value = text; };
+
+// ───── 단계 이동: 실제처럼 필수 칸 검증 후 다음 단계 ─────
+function stepEl(i) { return document.getElementById('step' + i); }
+function required(i) {
+  var bad = [];
+  stepEl(i).querySelectorAll('mat-select[aria-required="true"], mat-select[formcontrolname="qualification"]').forEach(function (s) { if (!selValue(s)) bad.push(s); });
+  stepEl(i).querySelectorAll('input[required], textarea[required]').forEach(function (x) { if (!x.value) bad.push(x); });
+  stepEl(i).querySelectorAll('mat-radio-group[aria-required="true"]').forEach(function (g) { if (!g.querySelector('input:checked')) bad.push(g); });
+  return bad;
+}
+window.goNext = function (i) {
+  window.__nextCount = (window.__nextCount || 0) + 1;
+  var bad = required(i);
+  stepEl(i).querySelectorAll('.err').forEach(function (e) { e.remove(); });
+  if (bad.length) {
+    bad.forEach(function (b) { b.insertAdjacentHTML('afterend', '<div class="err mat-mdc-form-field-error" role="alert">필수 입력 항목입니다.</div>'); });
+    window.__lastBlocked = bad.length;
+    return;
+  }
+  setTimeout(function () {
+    stepEl(i).setAttribute('aria-expanded', 'false');
+    var heads = document.querySelectorAll('.mat-step-header');
+    heads[i].setAttribute('aria-selected', 'false');
+    if (i < 2) { stepEl(i + 1).setAttribute('aria-expanded', 'true'); heads[i + 1].setAttribute('aria-selected', 'true'); }
+    else { document.getElementById('stepper').hidden = true; document.getElementById('preview').hidden = false; }
+  }, 150);
+};
+// 테스트용: 특정 단계로 바로 이동
+var start = +(new URLSearchParams(location.search).get('step') || 0);
+if (start) { stepEl(0).setAttribute('aria-expanded', 'false'); stepEl(start).setAttribute('aria-expanded', 'true'); var hs = document.querySelectorAll('.mat-step-header'); hs[0].setAttribute('aria-selected', 'false'); hs[start].setAttribute('aria-selected', 'true'); }
+</script>
+</body>
+</html>

@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="autoapply-adapter" content="jobnlab">
+<title>[테스트] 잡앤피플랩 모의 (국립한국문학관 구조)</title>
+<!--
+  잡앤피플랩(*.jobnlab.co.kr) 구조 재현. 2026-11-22 국립한국문학관 라이브 화면(읽기 전용 수집) + 공개 스크립트 행 템플릿 기준.
+  ?page=auth   인증 화면 (/application/reg/auth)
+  ?page=resume 지원서 작성 화면 (/Application/Reg/Form) — 섹션·표 머리글·서식추가·칸 이름이 실제와 같음
+  jQuery 없이 사이트 동작만 흉내: 키 칸 → 행 활성화(initItemTr), 학위 변경 시 행 비움(fnSchoolChange),
+  검색 팝업 등록 함수(setLicenseItemValue 등), selectbox 글자 갱신, 저장 후 다음 단계 → 지원서 보기(최종입사지원).
+  실제와 다른 점: 개인 값은 가짜, 응시자격·자소서 항목 수를 줄임, 저장은 서버 대신 화면 전환으로 흉내.
+-->
+<style>
+  body { font: 13px/1.5 "Malgun Gothic", sans-serif; margin: 0; background: #f5f5f5; color: #222; }
+  .wrap { max-width: 1100px; margin: 16px auto; background: #fff; padding: 16px 24px 40px; }
+  h3 { font-size: 16px; margin: 24px 0 8px; border-left: 4px solid #e8730c; padding-left: 8px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+  th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+  th { background: #f7f7f7; white-space: nowrap; }
+  .selectbox { position: relative; display: inline-block; min-width: 90px; height: 26px; border: 1px solid #aaa; background: #fff; vertical-align: middle; }
+  .selectbox > span { display: block; padding: 3px 6px; pointer-events: none; }
+  .selectbox select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .txt { height: 24px; border: 1px solid #aaa; padding: 0 4px; }
+  .txt[readonly] { background: #f2f2f2; }
+  .btn_add { display: inline-block; padding: 2px 10px; border: 1px solid #e8730c; color: #e8730c; text-decoration: none; }
+  label.checkbox { display: inline-block; }
+  .btn_org { padding: 6px 18px; background: #e8730c; color: #fff; text-decoration: none; }
+  .btn_gray { padding: 6px 18px; background: #777; color: #fff; text-decoration: none; }
+  .bottom { text-align: center; margin-top: 24px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ───────────── 인증 화면 (실제 구조) ───────────── -->
+<section id="authPage" hidden>
+  <h2>지원서작성</h2>
+  <p>지원서 접수기간 종료 후에는 수정이 불가능합니다.</p>
+  <form name="authfrm" action="/Application/Auth/AuthRequest" method="post" onsubmit="window.__authSubmitted = true; return false;">
+    <input type="hidden" name="personIdentyType" value="2">
+    <input type="hidden" name="DupInfo" value="DUPINFO_TEST" readonly>
+    <input type="hidden" name="DI_Name" value="김인증" readonly>
+    <table cellpadding="0" cellspacing="0" border="1">
+      <caption></caption>
+      <tbody>
+        <tr><th scope="row"><label>채용공고</label></th>
+          <td colspan="3"><span class="selectbox" style="width:100%"><span>2027년 제1차 직원 채용 공고</span>
+            <select id="RecruitId" name="RecruitId" onchange="window.__reloaded = true">
+              <option value="">채용공고를 선택하여 주십시오.</option><option value="1001" selected>2027년 제1차 직원 채용 공고</option>
+            </select></span></td></tr>
+        <tr style="height:40px;"><th scope="row"><label>지원분야</label></th>
+          <td><span class="selectbox" style="width:100%"><span class="">선택</span>
+            <select name="ApplyField1" id="ApplyField1" style="width:100%;">
+              <option value="">선택</option><option value="1">문학행정_기획ㆍ홍보_정규직 5급</option><option value="2">문학행정_일반행정_정규직 5급</option><option value="3">시설운영_통신_정규직 5급</option>
+            </select><br></span></td></tr>
+        <tr id="AuthButtonArea" style="height:40px;"><th scope="row"><label>본인 인증</label></th>
+          <td id="errMessage">성명 : <b>김*증</b> 생월일 : <b>010*</b><font color="red"> [<b>인증완료</b>]</font></td></tr>
+        <tr><th scope="row"><label>이름</label></th>
+          <td colspan="3"><input type="text" name="ApplicantName" id="ApplicantName" maxlength="5" class="txt placehd" placeholder="이름 (실명입력)" style="width:200px;background:#eaeaea;" readonly value="김인증"></td></tr>
+        <tr><th scope="row"><label>이메일</label></th>
+          <td colspan="3"><input type="text" name="ApplicantEmail" id="ApplicantEmail" maxlength="50" class="txt placehd" style="width:200px;" placeholder="이메일을 입력해주세요.">
+            <span class="text_org">※ 대학교 메일(.ac.kr, .edu)은 사용하실 수 없습니다.</span></td></tr>
+        <tr><th scope="row"><label>이메일 확인</label></th>
+          <td colspan="3"><input type="text" name="CApplicantEmail" id="CApplicantEmail" class="txt placehd" style="width:200px;" placeholder="이메일을 다시 한번 입력해주세요.">
+            <span class="text_org">※ 위 이메일 주소와 동일하게 한번 더 입력해주십시오.</span></td></tr>
+        <tr><th scope="row"><label>비밀번호</label></th>
+          <td colspan="3"><input type="password" name="ApplicantPWD" id="ApplicantPWD" maxlength="12" class="txt placehd" placeholder="비밀번호 입력"></td></tr>
+        <tr><th scope="row"><label>비밀번호 확인</label></th>
+          <td colspan="3"><input type="password" name="CApplicantPWD" id="CApplicantPWD" maxlength="12" class="txt placehd" placeholder="비밀번호를 다시 한번 입력해주세요"></td></tr>
+      </tbody>
+    </table>
+    <div id="AgreeArea">
+      <p>이용약관 및 개인정보 수집 동의</p>
+      <label class="checkbox off bold" for="agreeallPer"><input type="checkbox" id="agreeallPer" class="chk"> <span>전체동의</span></label>
+      <p><label class="checkbox off"><input type="checkbox" id="agreechkPer1" class="chk" name="agreechkPer"></label> 개인정보 수집 및 이용에 대한 동의* <button type="button" class="btn termsView">약관보기</button></p>
+      <p><label class="checkbox off"><input type="checkbox" id="agreechkPer4" class="chk" name="agreechkPer"></label> 경력사항, 자격요건 확인 등을 위한 동의서 효력인정 및 개인정보 제3자 제공 동의 * <button type="button" class="btn termsView">약관보기</button></p>
+    </div>
+    <div class="bottom">
+      <a href="javascript:void(0);" class="btn_org" id="btnPopup" onclick="window.__applyClicked = true">입사지원서 작성</a>
+      <a href="javascript:void(0);" class="btn_gray" id="btnPopupC">취소</a>
+    </div>
+  </form>
+</section>
+
+<!-- ───────────── 지원서 작성 화면 (/Application/Reg/Form, 실제 구조) ───────────── -->
+<section id="resumePage" hidden>
+  <form name="resumefrm" method="post" onsubmit="return false;">
+    <div class="cnt_title"><h2>2027년 제1차 직원 채용 공고</h2></div>
+    <div class="notice">※ 지원자의 개인정보 보호를 위하여 30분 뒤 강제 로그아웃하게 됩니다. 강제 로그아웃시 지원서는 자동으로 저장되지 않습니다.<br>
+      ※ 지원서 내용 확인 후 이상이 없을 때, 지원서 보기 페이지 하단의 '최종입사지원' 버튼을 클릭하여 지원을 완료해 주시기 바랍니다.</div>
+
+    <h3>기본지원 사항</h3>
+    <div class="job_write"><a class="btn_infoview" href="javascript:void(0);">작성안내보기</a>
+      <ul class="info_text"><li>* 지원분야의 변경은 『지원서 확인 및 수정』 페이지에서 공고선택 후 지원분야를 변경·선택하여 주시기 바랍니다.
+        * 입사지원서(기본인적사항 외 항목 일체)는 블라인드 채용 기준을 준수하여 작성바라며, 직·간접적으로 인적사항(성명, 나이, 성별, 출신지역, 출신학교, 가족관계 등)이 드러나는 경우 불합격 처리될 수 있습니다.</li></ul>
+      <table><tr><th>* 지원분야</th><td>시설운영_통신_정규직 5급</td></tr></table>
+    </div>
+
+    <h3>응시 자격</h3>
+    <div class="job_write">
+      <table id="1AQ01_Area" class="row_type"><caption>응시 자격</caption><tbody>
+        <tr><th>공통자격<br>(모두 체크)&nbsp;</th><td><p><a href="javascript:void(0);"><u>채용 결격사유 보기</u></a></p>
+          <table><tbody><tr><td><input type="checkbox" name="QualCommByRecruitId" value="101"></td><td>「국가공무원법」 제33조 각 호의 결격사유에 해당되지 않는 자</td></tr></tbody></table>
+          <table><tbody><tr><td><input type="checkbox" name="QualCommByRecruitId" value="103"></td><td>신체검사 결과 채용에 적합한 자</td></tr></tbody></table>
+          <table><tbody><tr><td><input type="checkbox" name="QualCommByRecruitId" value="105"></td><td>남자의 경우 병역을 필하였거나 면제된 자(「병역법」 에 의한 병역을 기피한 사실이 없는 자)</td></tr></tbody></table>
+        </td></tr>
+        <tr><th>직무별 자격<br>(모두 체크)</th><td>
+          <table><tbody><tr><td><input type="checkbox" name="QualNessByApplyField" value="156"></td><td>정보통신, 전파전자통신, 무선설비, 방송통신, 전자, 통신선로 종목 국가기술자격 산업기사 이상 소지자</td></tr></tbody></table>
+          <table><tbody><tr><td><input type="checkbox" name="QualNessByApplyField" value="157"></td><td>정보통신유지관리자 법정선임 가능자</td></tr></tbody></table>
+        </td></tr>
+        <tr><th>직급별 자격<br>(1개 이상 체크)</th><td>
+          <table><tbody><tr><td><input type="checkbox" name="QualEtcByApplyField" value="152"></td><td>1. 관련분야 학사학위 소지자로서 3년 이상의 경력을 가진 사람</td></tr></tbody></table>
+          <table><tbody><tr><td><input type="checkbox" name="QualEtcByApplyField" value="155"></td><td>4. 기타 위와 동등한 자격이 있다고 인정되는 사람</td></tr></tbody></table>
+        </td></tr>
+      </tbody></table>
+    </div>
+
+    <h3>기본인적 사항</h3>
+    <div class="job_write">
+      <table>
+        <tr><th scope="row"><label>· 성명</label></th><td>한글 <input type="text" name="ApplicantName" maxlength="10" class="txt" placeholder="한글이름 입력" readonly value="김인증"></td></tr>
+        <tr><th>· 주민등록상 생월일</th><td colspan="3">
+          <span class="selectbox" style="width:90px"><span>-선택-</span><select id="ApplicantBirthdateM" name="ApplicantBirthdateM"></select></span><label for=""> 월</label>&nbsp;&nbsp;&nbsp;
+          <span class="selectbox" style="width:90px"><span>-선택-</span><select id="ApplicantBirthdateD" name="ApplicantBirthdateD"></select></span><label for=""> 일</label></td></tr>
+        <tr><th scope="row"><label>· 전자우편</label></th><td colspan="3"><input type="text" name="ApplicantEmail" class="txt" readonly value="kim.auth@example.com"></td></tr>
+        <tr><th scope="row"><label>· 현주소</label></th><td>
+          <a class="searching" href="javascript:void(0);" onclick="window.__postSearch = true"><input type="text" name="ZipCode3" class="txt" style="width:60px;" readonly></a>
+          <input type="text" name="Address3" class="txt" style="width:400px;" maxlength="100" readonly></td></tr>
+        <tr><th scope="row"><label>· 휴대폰</label></th><td colspan="3">
+          <span class="selectbox" style="width:80px"><span>010</span><select id="MobileNo1" name="MobileNo1"><option value="010">010</option><option value="011">011</option></select></span>
+          - <input type="text" name="MobileNo2" maxlength="4" class="txt" style="width:60px;"> - <input type="text" name="MobileNo3" maxlength="4" class="txt" style="width:60px;"></td></tr>
+        <tr><th scope="row"><label>· 비상연락처</label></th><td colspan="3">
+          <input type="text" name="PhoneNo1" maxlength="4" class="txt" style="width:60px;"> - <input type="text" name="PhoneNo2" maxlength="4" class="txt" style="width:60px;"> - <input type="text" name="PhoneNo3" maxlength="4" class="txt" style="width:60px;">
+          <span class="span_wrap01"> 관계&nbsp;<input type="text" name="PhoneNoRel" maxlength="10" class="txt" style="width:50px;"></span></td></tr>
+        <tr row-data-each="on"><th scope="row"><label>· 취업지원대상자</label></th><td colspan="3">
+          <label class="radiobox off"><input type="radio" name="PatriotCode" value="1" row-data-key="on" class="rdi" onclick="fnRadioCheckAction('PatriotCode');"> <span>예</span></label>
+          <label class="radiobox on"><input type="radio" name="PatriotCode" value="2" checked row-data-key="on" class="rdi" onclick="fnRadioCheckAction('PatriotCode');"> <span>아니오</span></label>
+          <span class="span_wrap01"><label for="boNum">보훈번호</label>
+            <input type="text" name="PatriotNo1" maxlength="2" class="txt" disabled> - <input type="text" name="PatriotNo2" maxlength="6" class="txt" disabled>
+            관계&nbsp;<input type="text" name="PatriotRelation" maxlength="10" class="txt" disabled>
+            <label class="radiobox off"><input type="radio" name="PatriotType" value="5" class="rdi" disabled> <span>5%</span></label>
+            <label class="radiobox off"><input type="radio" name="PatriotType" value="10" class="rdi" disabled> <span>10%</span></label></span></td></tr>
+      </table>
+    </div>
+
+    <h3>학력 사항</h3>
+    <div class="job_write"><a class="btn_infoview" href="javascript:void(0);">작성안내보기</a>
+      <ul class="info_text"><li>* 본인의 학위정보를 정확히 입력해 주시기 바랍니다.(공식문서로 증빙 가능한 경우만 입력/최대 10개 까지 입력 가능)
+        * 출신학교명 절대 입력 불가, 입력시 블라인드 위반으로 불합격 처리될 수 있음</li></ul>
+      <div class="table_wrap">
+        <table class="col_type"><caption> 학력사항 </caption>
+          <thead><tr><th>학 위</th><th>부/복수전공 해당여부</th><th>전공명</th><th>취득여부</th><th>졸업/수료/학위취득일(예정일)</th><th></th></tr></thead>
+          <tbody id="2SC01" item-code="2SC01"></tbody></table>
+        <a class="add_line license" href="javascript:void(0);" onclick="javascript:addRow('2SC01', 10);">서식추가</a>
+      </div>
+    </div>
+
+    <h3>자격증 사항</h3>
+    <div class="job_write"><a class="btn_infoview" href="javascript:void(0);">작성안내보기</a>
+      <ul class="info_text"><li>* 국가공인 기술/전문/민간 자격 입력(최대 10개 까지 입력 가능)</li></ul>
+      <div class="table_wrap">
+        <table class="col_type"><caption> 자격증사항 </caption>
+          <thead><tr><th>자격증명</th><th>발급기관</th><th>자격증번호</th><th>취득일자</th><th></th></tr></thead>
+          <tbody id="2LI01" item-code="2LI01"></tbody></table>
+        <a class="add_line license" href="javascript:void(0);" onclick="javascript:addRow('2LI01', 10);">서식추가</a>
+      </div>
+    </div>
+
+    <h3>기타사항</h3>
+    <div class="job_write"><a class="btn_infoview" href="javascript:void(0);">작성안내보기</a>
+      <ul class="info_text"><li>* 논문, 수상, 문학활동 사항을 정확히 입력해 주시기 바랍니다.(최대 20개 까지 입력 가능)
+        * 출신학교명 절대 입력 불가, 입력시 블라인드 위반으로 불합격 처리될 수 있음</li></ul>
+      <div class="table_wrap">
+        <table class="col_type"><caption> 기타사항 </caption>
+          <thead><tr><th>구분</th><th>제목</th><th>내용</th><th>기관명</th><th>일자</th><th></th></tr></thead>
+          <tbody id="4ET01" item-code="4ET01"></tbody></table>
+        <a class="add_line license" href="javascript:void(0);" onclick="javascript:addRow('4ET01', 20);">서식추가</a>
+      </div>
+    </div>
+
+    <h3>경력 사항</h3>
+    <div class="job_write"><a class="btn_infoview" href="javascript:void(0);">작성안내보기</a>
+      <ul class="info_text"><li>* 경력사항은 최소 6개월(180일) 이상 근무한 경력만 입력할 수 있습니다.</li></ul>
+      <div class="table_wrap">
+        <table class="col_type"><caption> 경력사항 </caption>
+          <thead><tr><th>회사명 / 고용형태</th><th>근무기간</th><th>근무부서 / 직급</th><th>직책</th><th>담당업무</th><th>주당 근무시간</th><th>재직여부</th><th></th></tr></thead>
+          <tbody id="2CA01" item-code="2CA01"></tbody></table>
+        <a class="add_line license" href="javascript:void(0);" onclick="javascript:addRow('2CA01', 20);">서식추가</a>
+      </div>
+    </div>
+
+    <h3>경험 사항</h3>
+    <div class="job_write"><a class="btn_infoview" href="javascript:void(0);">작성안내보기</a>
+      <ul class="info_text"><li>* 경험은 금전적 보수를 받지 않고 수행한 활동입니다. (최대 10개 까지 입력 가능)</li></ul>
+      <div class="table_wrap">
+        <table class="col_type"><caption> 교육사항 </caption><!-- 실제 사이트도 caption이 '교육사항' -->
+          <thead><tr><th>활동단체</th><th>역할</th><th>활동내용</th><th>활동기간</th><th></th></tr></thead>
+          <tbody id="2AT01" item-code="2AT01"></tbody></table>
+        <a class="add_line license" href="javascript:void(0);" onclick="javascript:addRow('2AT01', 10);">서식추가</a>
+      </div>
+    </div>
+
+    <h3>자기소개서</h3>
+    <div class="job_write" id="SelfIntroArea"><a class="btn_infoview" href="javascript:void(0);">작성안내보기</a>
+      <ul class="info_text"><li>* 자기소개서는 필수항목으로 반드시 모든 항목을 기입해 주시기 바랍니다.
+        * 직·간접적으로 인적사항(본인 성명, 나이, 성별, 출신지역, 출신학교, 가족관계 등)이 드러나는 경우 불합격 처리될 수 있습니다.</li></ul>
+      <h4>(지원동기) 우리 문학관의 지원분야에 지원하게된 동기를 향후 목표와 연계하여 기술해 주십시오.</h4>
+      <div class="resume_text"><span class="text_byte"><font class="red">100자 이상 500자 이내</font> <span><input type="text" id="SelfIntro1_len" name="SelfIntro1_len" value="0" maxlength="4" readonly class="textareaLenInput"></span> / 500자</span>
+        <textarea name="SelfIntro1" onkeyup="checkLength(this, 100, 500, '');"></textarea></div>
+      <h4>(문제해결능력) 새로운 문제에 대해 기존에 없던 혹은 이전과 다른 방식으로 문제를 해결했던 경험을 기술해 주십시오.</h4>
+      <div class="resume_text"><span class="text_byte"><font class="red">100자 이상 500자 이내</font> <span><input type="text" id="SelfIntro3_len" name="SelfIntro3_len" value="0" maxlength="4" readonly class="textareaLenInput"></span> / 500자</span>
+        <textarea name="SelfIntro3" onkeyup="checkLength(this, 100, 500, '');"></textarea></div>
+    </div>
+
+    <h3>직무수행계획서</h3>
+    <div class="job_write"><a class="btn_infoview" href="javascript:void(0);">작성안내보기</a>
+      <ul class="info_text"><li>* 직무수행계획서는 필수항목으로 반드시 모든 항목을 기입해 주시기 바랍니다.</li></ul>
+      <h4>문학관 사업 방향(사업의 동향 및 전망 포함), 정책(사업)목표, 추진전략, 수단, 방법 등과 연계하여 자유롭게 기술해 주십시오.</h4>
+      <div class="resume_text"><span class="text_byte"><font class="red">300자 이상 1000자 이내</font> <span><input type="text" id="SelfIntro6_len" name="SelfIntro6_len" value="0" maxlength="4" readonly class="textareaLenInput"></span> / 1000자</span>
+        <textarea name="SelfIntro6" onkeyup="checkLength(this, 300, 1000, '');"></textarea></div>
+    </div>
+
+    <h3>첨부파일</h3>
+    <div class="job_write">
+      <table>
+        <tr><th scope="row"><label>· 필수자격 증빙서류(정규직만 필수)</label></th>
+          <td><input type="text" name="AttachFile1" readonly class="txt" style="width:50%;"> <a href="javascript:void(0);" onclick="window.__upfile = true"><img src="" alt=""></a> <a href="javascript:void(0);" title="첨부파일 지우기">X</a></td></tr>
+        <tr><th scope="row"><label>· 가점 증빙서류(해당자만)</label></th>
+          <td><input type="text" name="AttachFile2" readonly class="txt" style="width:50%;"> <a href="javascript:void(0);" onclick="window.__upfile = true"><img src="" alt=""></a> <a href="javascript:void(0);" title="첨부파일 지우기">X</a></td></tr>
+      </table>
+    </div>
+
+    <div class="board_btn_wrap">
+      <a class="btn_org" href="javascript:void(0);" onclick="javascript:window.__tempSaved = true;">임시저장</a>
+      <a class="btn_gray" href="javascript:void(0);" onclick="javascript:resumeValidate();">저장 후 다음 단계</a>
+    </div>
+  </form>
+</section>
+
+<!-- ───────────── 지원서 보기 (저장 후 다음 단계 뒤, 흉내) ───────────── -->
+<section id="viewPage" hidden>
+  <h3>지원서 보기</h3>
+  <p>지원서 내용을 확인한 뒤 최종입사지원 버튼을 눌러 주십시오. (최종입사지원 후에는 수정 불가)</p>
+  <div class="board_btn_wrap">
+    <a class="btn_gray" href="javascript:void(0);" onclick="window.__editClicked = true">수정하기</a>
+    <a class="btn_org" href="javascript:void(0);" onclick="window.__submitted = true">최종입사지원</a>
+  </div>
+</section>
+
+</div>
+<script>
+'use strict';
+var seq = 1;
+var xBtn = '<td><a href="javascript:void(0);"><img src="" alt="" onclick="removeRow(this)"></a></td>';
+var sb = function (name, opts, extra) {
+  return '<span class="selectbox"><span>' + opts[0][1] + '</span><select name="' + name + '"' + (extra || '') + '>' +
+    opts.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select></span>';
+};
+var KEY = function (fn) { return ' row-data-key="on" onchange="initItemTr(this.closest(\'tr\'),this.value);' + (fn || '') + '"'; };
+var KEYUP = ' row-data-key="on" onkeyup="initItemTr(this.closest(\'tr\'),this.value);"';
+// 실제 resumeItemSet.js의 행 템플릿 (칸 이름·속성 동일, 스타일만 생략)
+var TPL = {
+  '2SC01': function (n) {
+    return '<tr row-data-no="2SC01' + n + '" row-data-each="on">' +
+      '<td><p>' + sb('SchoolCode', [['', '학교구분'], ['3', '고등학교'], ['4', '전문학사'], ['5', '학사'], ['6', '석사'], ['7', '박사']], KEY('fnSchoolChange(this.closest(\'tr\'),this.value);')) + '</p>' +
+      '<p class="SchoolTest" style="display:none;"><input type="hidden" name="SchoolTest"><input type="checkbox" name="SchoolTestRef" value="1"> 검정고시</p></td>' +
+      '<td><input type="hidden" name="SchoolNameCode"><p>' + sb('SchoolType', [['', '부/복수전공 해당여부'], ['1', '전공'], ['2', '부전공'], ['3', '복수전공'], ['9', '해당없음']]) + '</p></td>' +
+      '<td><p><input type="hidden" name="SchoolMajorCode"><input type="text" name="SchoolMajor" maxlength="50" class="txt"></p></td>' +
+      '<td class="dataPicker"><p>' + sb('SchoolEtype', [['', '선택'], ['1', '휴학'], ['2', '중퇴'], ['3', '재학'], ['4', '수료'], ['5', '졸업예정'], ['6', '졸업']]) + '</p></td>' +
+      '<td class="dataPicker"><p><input type="text" name="SchoolEdate" maxlength="10" readonly row-data-type="schooldate" class="txt"></p></td>' + xBtn + '</tr>';
+  },
+  '2LI01': function (n) {
+    return '<tr row-data-no="2LI01' + n + '" row-data-each="on">' +
+      '<td><a class="searching" href="javascript:void(0);" onclick="window.__popupOpened=true"><input type="hidden" name="LicenseCode"> ' +
+      '<input type="text" name="LicenseName" maxlength="70" row-data-key="on" row-data-readonly="true" class="txt" readonly></a>&nbsp;<a href="javascript:void(0);"><u>취소</u></a></td>' +
+      '<td><input type="text" name="LicenseOrg" maxlength="50" class="txt"></td>' +
+      '<td><input type="text" name="LicenseNo" maxlength="25" class="txt"></td>' +
+      '<td class="dataPicker"><input type="text" name="LicenseDate" maxlength="10" class="txt" readonly row-data-type="date"></td>' + xBtn + '</tr>';
+  },
+  '4ET01': function (n) {
+    return '<tr row-data-no="4ET01' + n + '" row-data-each="on">' +
+      '<td>' + sb('EtcType', [['', '선택'], ['1', '논문'], ['2', '수상'], ['3', '문학활동']], KEY()) + '</td>' +
+      '<td><input type="text" name="EtcTitle" maxlength="200" class="txt"></td>' +
+      '<td><input type="text" name="EtcContent" maxlength="200" class="txt"></td>' +
+      '<td><input type="text" name="EtcOrg" maxlength="50" class="txt"></td>' +
+      '<td class="dataPicker"><p><input type="text" name="EtcDate" maxlength="10" readonly row-data-type="date" class="txt"></p></td>' + xBtn + '</tr>';
+  },
+  '2CA01': function (n) {
+    return '<tr row-data-no="2CA01' + n + '" row-data-each="on">' +
+      '<td><div><input type="text" name="CareerCom" maxlength="25" class="txt" placeholder="회사명"' + KEYUP + '></div>' +
+      '<div>' + sb('CareerFire', [['', '선택'], ['1', '정규직'], ['8', '무기계약직'], ['2', '계약직'], ['3', '인턴'], ['4', '프리랜서'], ['5', '파견근무'], ['7', '개인사업']]) + '</div></td>' +
+      '<td class="dataPicker"><p><input type="text" name="CareerSdate" maxlength="10" class="txt" readonly row-data-type="date">&nbsp;&nbsp;~ </p><p><input type="text" name="CareerEdate" maxlength="10" class="txt" readonly row-data-type="date"></p></td>' +
+      '<td><p><input type="text" name="CareerDep" maxlength="25" class="txt" placeholder="근무부서"></p><p><input type="text" name="CareerPos" maxlength="15" class="txt" placeholder="직급"></p></td>' +
+      '<td><input type="text" name="CareerEndWhy" maxlength="20" class="txt" placeholder="직책"></td>' +
+      '<td><input type="text" name="CareerWork" maxlength="50" class="txt" placeholder="담당업무"></td>' +
+      '<td><input type="text" name="CareerWeeklyHours" maxlength="5" class="txt" placeholder="주당 근무시간"></td>' +
+      '<td>' + sb('CareerIng', [['', '선택'], ['1', '퇴사'], ['2', '재직']], ' onchange="chgCareerIng(this);"') + '</td>' + xBtn + '</tr>';
+  },
+  '2AT01': function (n) {
+    return '<tr row-data-no="2AT01' + n + '" row-data-each="on">' +
+      '<td><input type="text" name="ActivityGroup" maxlength="50" class="txt"' + KEYUP + '></td>' +
+      '<td><input type="text" name="ActivityPos" maxlength="50" class="txt"></td>' +
+      '<td><input type="text" name="ActivityContent" maxlength="50" class="txt"></td>' +
+      '<td class="dataPicker"><input type="text" name="ActivitySdate" maxlength="10" readonly row-data-type="date" class="txt">&nbsp;~&nbsp;' +
+      '<input type="text" name="ActivityEdate" maxlength="10" readonly row-data-type="date" class="txt"></td>' + xBtn + '</tr>';
+  },
+};
+
+// commonfunc.js objectActiveStop/Start 흉내: 입력칸 readonly + 회색, select 옵션 비활성
+function activeStop(el) {
+  if (el.tagName === 'SELECT') { el.value = ''; Array.prototype.forEach.call(el.options, function (o, i) { if (i > 0) o.disabled = true; }); refreshSelect(el); }
+  else { el.readOnly = true; el.value = ''; el.style.backgroundColor = '#F2F2F2'; }
+}
+function activeStart(el) {
+  if (el.tagName === 'SELECT') { Array.prototype.forEach.call(el.options, function (o) { o.disabled = false; }); }
+  else { if (!/date/.test(el.getAttribute('row-data-type') || '')) el.readOnly = false; el.style.backgroundColor = ''; }
+}
+function refreshSelect(sel) { var o = sel.options[sel.selectedIndex]; if (sel.previousElementSibling) sel.previousElementSibling.textContent = o ? o.text : ''; }
+document.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('.selectbox select')) refreshSelect(e.target); }, true);
+
+function rowInputs(tr) {
+  return Array.prototype.filter.call(tr.querySelectorAll('input[type=text],select,textarea'), function (el) {
+    return el.getAttribute('row-data-key') !== 'on' && el.getAttribute('row-data-readonly') !== 'true';
+  });
+}
+window.initItemTr = function (tr, value) {
+  window.__initCount = (window.__initCount || 0) + 1;
+  rowInputs(tr).forEach(value === '' || value === '0' ? activeStop : activeStart);
+};
+window.fnSchoolChange = function (tr, v) {
+  Array.prototype.forEach.call(tr.querySelectorAll('input'), function (el) { el.value = ''; });
+  tr.querySelector('p.SchoolTest').style.display = v === '3' ? '' : 'none'; // 고등학교면 검정고시 체크박스 표시
+};
+window.chgCareerIng = function () {};
+window.fnRadioCheckAction = function () {};
+window.checkLength = function (ta) { var el = document.getElementById(ta.name + '_len'); if (el) el.value = ta.value.length; };
+function setItemRow(tr, n, v) { var el = tr.querySelector('[name="' + n + '"]'); if (el) el.value = v; }
+// 검색 팝업의 '등록'이 부르는 함수 (resumeItemEvent.js와 같은 동작)
+window.setSchoolItemValue = function (drn, d) {
+  window.__setterCalls = (window.__setterCalls || []).concat('school:' + drn);
+  var tr = document.querySelector('[row-data-no="' + drn + '"]');
+  setItemRow(tr, 'SchoolNameCode', d.SchoolNameCode); setItemRow(tr, 'SchoolName', d.SchoolName);
+};
+window.setMajorItemValue = function (cate, drn, d) {
+  window.__setterCalls = (window.__setterCalls || []).concat('major:' + drn);
+  var tr = document.querySelector('[row-data-no="' + drn + '"]');
+  setItemRow(tr, 'SchoolMajorCode', d.SchoolMajorCode); setItemRow(tr, 'SchoolMajor', d.SchoolMajor);
+};
+window.setLicenseItemValue = function (drn, d) {
+  window.__setterCalls = (window.__setterCalls || []).concat('license:' + drn);
+  var tr = document.querySelector('[row-data-no="' + drn + '"]');
+  setItemRow(tr, 'LicenseCode', d.LicenseCode); setItemRow(tr, 'LicenseName', d.LicenseName);
+  setItemRow(tr, 'LicenseOrg', d.LicenseOrg); setItemRow(tr, 'LicenseNo', d.LicenseNo);
+  window.initItemTr(tr, d.LicenseCode);
+};
+
+function addRow(code, max) {
+  var tb = document.getElementById(code);
+  if (tb.querySelectorAll('[row-data-each=on]').length >= max) { window.__overMax = true; return; }
+  tb.insertAdjacentHTML('beforeend', TPL[code](seq++));
+  window.initItemTr(tb.lastElementChild, '');
+}
+window.addRow = addRow;
+window.removeRow = function (a) { var tr = a.closest('tr'); if (tr.parentElement.children.length > 1) tr.remove(); };
+
+// 저장 후 다음 단계: 실제는 응시자격·날짜·경력 180일·필수 항목을 alert로 검증 → 저장 → 지원서 보기
+window.resumeValidate = function () {
+  window.__nextCount = (window.__nextCount || 0) + 1;
+  var qual = document.querySelectorAll('[name=QualCommByRecruitId]:not(:checked),[name=QualNessByApplyField]:not(:checked)').length;
+  var etc = document.querySelectorAll('[name=QualEtcByApplyField]:checked').length;
+  if (qual || !etc) { window.__lastAlert = '응시 자격에 해당하는 자만 지원이 가능합니다.'; return; }
+  setTimeout(function () {
+    history.replaceState(null, '', '?page=view');
+    document.getElementById('resumePage').hidden = true;
+    document.getElementById('viewPage').hidden = false;
+  }, 200);
+};
+
+var page = new URLSearchParams(location.search).get('page') || 'resume';
+if (page === 'auth') document.getElementById('authPage').hidden = false;
+else if (page === 'view') document.getElementById('viewPage').hidden = false;
+else {
+  document.getElementById('resumePage').hidden = false;
+  var m = document.getElementById('ApplicantBirthdateM'), d = document.getElementById('ApplicantBirthdateD');
+  m.add(new Option('-선택-', '')); d.add(new Option('-선택-', ''));
+  for (var i = 1; i <= 31; i++) { var t = (i < 10 ? '0' : '') + i; if (i <= 12) m.add(new Option(t, t)); d.add(new Option(t, t)); }
+  ['2SC01', '2LI01', '4ET01', '2CA01', '2AT01'].forEach(function (c) { addRow(c, 99); }); // 첫 행 1개 (실제도 로딩 시 스크립트로 추가)
+}
+</script>
+</body>
+</html>

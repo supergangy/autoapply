@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AutoApply 프로필</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>AutoApply 프로필</h1>
+      <p class="note">입력한 내용은 이 PC의 Chrome 확장 저장소(chrome.storage.local)에만 저장돼요. 입력하면 바로 자동 저장됩니다.</p>
+    </div>
+    <div class="tools">
+      <button id="btnSample">샘플 불러오기</button>
+      <button id="btnImport">JSON 가져오기</button>
+      <button id="btnExport">JSON 내보내기</button>
+      <button id="btnReset" class="danger">초기화</button>
+      <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    </div>
+  </header>
+  <div class="layout">
+    <nav id="toc"></nav>
+    <main id="form"></main>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script src="../shared/schema.js"></script>
+  <script src="../shared/sample-profile.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

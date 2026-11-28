@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- 테스트용: 실제 사이트(kaist.fairy.im)가 아니므로 어댑터를 강제로 지정 -->
+<meta name="autoapply-adapter" content="fairy">
+<title>[테스트] fairy.im 모의 응시원서 (KAIST 구조 재현)</title>
+<style>
+  body { font: 16px/1.5 "Malgun Gothic", sans-serif; margin: 0; color: #222; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 20px 24px 120px; }
+  .sec-title { font-size: 34px; font-weight: 700; color: #1e88e5; margin: 40px 0 10px; }
+  .blk-title { font-size: 20px; font-weight: 700; margin: 24px 0 8px; border-bottom: 1px solid #ddd; }
+  .guide { background: #f3f4f6; padding: 10px 14px; font-size: 14px; border-radius: 8px; }
+  .field { margin: 12px 0; }
+  .flabel { font-size: 16px; font-weight: 700; display: flex; gap: 4px; }
+  .req { color: #e53935; }
+  .desc { font-size: 14px; color: #666; }
+  .fc { position: relative; margin-top: 4px; }
+  .mui-label { position: absolute; top: -9px; left: 10px; font-size: 12px; background: #fff; padding: 0 3px; color: #777; }
+  input[type=text], input[type=number], input[type=date], select, textarea { font: inherit; padding: 7px 9px; border: 1px solid #bbb; border-radius: 4px; }
+  input[type=text] { width: 320px; }
+  .row2 { display: flex; gap: 10px; }
+  .btnbar { display: flex; justify-content: space-between; margin: 8px 0 18px; }
+  .btnbar button, .bottom button { font: inherit; font-size: 14px; padding: 4px 12px; border: 1px solid #1e88e5; background: #fff; color: #1e88e5; border-radius: 4px; cursor: pointer; }
+  .btnbar button:disabled { color: #bbb; border-color: #ddd; cursor: default; }
+  .block { border-left: 3px solid #e3f2fd; padding-left: 12px; }
+  .cond { display: none; }
+  .cond.on { display: block; }
+  .bottom { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #ddd; padding: 10px 24px; display: flex; gap: 8px; justify-content: flex-end; }
+  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .35); }
+  .dialog { position: fixed; top: 8%; left: 50%; transform: translateX(-50%); width: 620px; max-height: 80vh; overflow: auto; background: #fff; border-radius: 8px; padding: 14px 18px; }
+  .dialog h2 { font-size: 18px; margin: 0 0 8px; display: flex; justify-content: space-between; }
+  .dialog .rows > div { display: grid; grid-template-columns: 70px 70px 200px 1fr; gap: 8px; padding: 5px 4px; border-bottom: 1px solid #eee; }
+  .dialog .rows .item { cursor: pointer; }
+  .dialog .rows .item:hover { background: #e3f2fd; }
+  .counter { display: flex; justify-content: space-between; font-size: 13px; color: #666; }
+  .stepper { display: flex; gap: 6px; font-size: 13px; color: #888; border-bottom: 2px solid #1e88e5; padding: 8px 0 12px; }
+  .stepper .st { flex: 1; text-align: center; }
+  .stepper .st.active { color: #1e88e5; font-weight: 700; }
+  .Mui-error { color: #e53935; font-size: 12px; margin: 2px 0 0; }
+  .material-icons { font-size: 0; } /* 실제 사이트의 아이콘 글꼴 글자(keyboard_arrow_right) 재현 — 화면엔 안 보임 */
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="bottom">
+  <span style="margin-right:auto">본인확인 세션 유효시간 29분 55초 <button type="button" id="btnExtend">+ 연장</button></span>
+  <button type="button" id="btnTemp" onclick="window.__tempSaved = true">임시저장</button>
+  <button type="button" id="btnPrev">이전</button>
+  <button type="button" id="btnNext">다음 <span class="material-icons">keyboard_arrow_right</span></button>
+  <button type="button" id="btnSubmit" onclick="window.__submitted = true">제출하기</button>
+</div>
+
+<script>
+// ───────────── 칸 템플릿 (MUI 구조를 단순화해 재현) ─────────────
+const F = {
+  field: (label, inner, o = {}) =>
+    `<div class="field${o.cond ? ' cond' : ''}"><input type="hidden" value=""><div class="fbox">` +
+    `<div class="flabel">${label}<div class="req">*</div></div>` +
+    (o.desc ? `<div class="desc">${o.desc}</div>` : '') +
+    `<div class="fctl">${inner}</div></div></div>`,
+  text: (n, ph) => `<div class="fc"><div class="ib"><input type="text" name="${n}.value"${ph ? ` placeholder="${ph}"` : ''}></div></div>`,
+  num: (n) => `<div class="fc"><div class="ib"><input type="number" name="${n}.value"></div></div>`,
+  date: (n) => `<div class="fc"><div class="ib"><input type="date" name="${n}.value"></div></div>`,
+  period: (n) => `<div class="row2"><div class="fc"><input type="date" name="${n}.value.start_date"></div> ~ <div class="fc"><input type="date" name="${n}.value.end_date"></div></div>`,
+  radios: (n, opts) => `<div role="radiogroup">` + opts.map((o) => `<label><span><input type="radio" name="${n}.value" value="${o}"></span><span>${o}</span></label> `).join('') + `</div>`,
+  select: (n, opts) => `<select name="${n}.value">` + opts.map((o, i) => `<option value="${i === 0 ? '' : o}">${o}</option>`).join('') + `</select>`,
+  picker: (n, kind) => `<div class="fc"><div class="ib"><input type="text" readonly name="${n}.value" data-picker="${kind}"></div></div><input type="text" style="display:none" name="${n}.${kind}_code">`,
+};
+const S = (p, i, k) => `${p}.${i}.sections.${k}`;
+
+// 반복 블록 템플릿: (접두어, 블록번호) → HTML
+const TPL = {
+  degree: (p, i) =>
+    F.field('학위구분', F.radios(S(p, i, 0), ['전문학사', '학사'])) +
+    F.field('전공명', F.picker(S(p, i, 1), 'majors')) +
+    F.field('졸업구분', F.radios(S(p, i, 2), ['졸업', '졸업예정'])) +
+    F.field('졸업일자', F.date(`${S(p, i, 2)}.options.0.conditionalItems.0`), { cond: true }),
+  hs: (p, i) =>
+    F.field('학교이름', F.text(S(p, i, 0))) +
+    F.field('교육기간', F.period(S(p, i, 1))) +
+    F.field('졸업구분', F.radios(S(p, i, 2), ['졸업', '졸업예정'])),
+  univ: (p, i) =>
+    F.field('구분', F.radios(S(p, i, 0), ['전문학사', '학사'])) +
+    F.field('학교이름', F.text(S(p, i, 1))) +
+    F.field('교육기간', F.period(S(p, i, 2))) +
+    F.field('전공명', F.picker(S(p, i, 3), 'majors')) +
+    F.field('졸업구분', F.radios(S(p, i, 4), ['졸업', '졸업예정', '수료', '재학'])) +
+    F.field('백분율 성적', F.num(S(p, i, 5))),
+  course: (p, i) =>
+    F.field('과목명', F.text(S(p, i, 0))) +
+    F.field('주요내용', F.text(S(p, i, 1), '해당 과목 주요내용을 입력하세요.')) +
+    F.field('학점', F.text(S(p, i, 2), '예) 2학점, 3학점')),
+  vocation: (p, i) =>
+    F.field('과정명', F.text(S(p, i, 0))) +
+    F.field('이수기간', F.period(S(p, i, 1))) +
+    F.field('주요내용', F.text(S(p, i, 2)), { desc: '해당 과정 주요내용을 입력하세요.' }) +
+    F.field('교육시간', F.text(S(p, i, 3), '예) 20시간, 40시간')) +
+    F.field('교육기관', F.text(S(p, i, 4))),
+  career: (p, i) =>
+    F.field('고용형태', F.select(S(p, i, 0), ['[고용형태 선택]', '정규직', '계약직', '파견직', '프리랜서', '개인사업', '병역특례', '인턴', '아르바이트', '기타'])) +
+    F.field('근무기간', F.period(S(p, i, 1))) +
+    F.field('회사명', F.text(S(p, i, 2))) +
+    F.field('직급(위)', F.text(S(p, i, 3))) +
+    F.field('담당업무', F.text(S(p, i, 4))) +
+    F.field('확인', F.select(S(p, i, 5), ['[경력사항 확인]', '본인은 경력증명서를 응시원서 제출기간에 미리 발급한 후 해당 내용을 바탕으로 경력사항을 기재하였습니다.'])),
+  experience: (p, i) =>
+    F.field('소속조직', F.text(S(p, i, 0))) +
+    F.field('역할', F.text(S(p, i, 1))) +
+    F.field('활동기간', F.period(S(p, i, 2))) +
+    F.field('활동내용', F.text(S(p, i, 3))),
+  cert: (p, i) =>
+    F.field('자격증명', F.picker(S(p, i, 0), 'certificates')) +
+    F.field('자격증 발급기관', F.text(S(p, i, 1))) +
+    F.field('자격증번호', F.text(S(p, i, 2))) +
+    F.field('자격취득일', F.date(S(p, i, 3))),
+  lang: (p, i) =>
+    F.field('어학시험명', F.picker(S(p, i, 0), 'languageTests')) +
+    F.field('어학시험 발급기관', F.text(S(p, i, 1))) +
+    F.field('응시일', F.date(S(p, i, 2))) +
+    F.field('유효기간 만료일', F.date(S(p, i, 3))) +
+    F.field('등급', F.text(S(p, i, 4))) +
+    F.field('취득점수', F.text(S(p, i, 5))) +
+    F.field('응시번호', F.text(S(p, i, 6))) +
+    F.field('발급번호', F.text(S(p, i, 7))) +
+    F.field('국가공무원 채용 시스템 사전 등록여부', F.select(S(p, i, 8), ['등록 여부', '등록', '미등록'])),
+};
+
+const btnbar = (empty) => `<div class="btnbar"><button type="button" class="del"${empty ? ' disabled' : ''}>— 삭제하기</button><button type="button" class="add">+ 추가하기</button></div>`;
+const region = (title, prefix, tpl, n) =>
+  `<div class="blk-title">${title}</div><div class="region" data-prefix="${prefix}" data-tpl="${tpl}">` +
+  (n ? Array.from({ length: n }, (_, i) => `<div class="block">${TPL[tpl](prefix, i)}${btnbar(false)}</div>`).join('') : btnbar(true)) +
+  `</div>`;
+const consentRadio = (q, name, opt) => F.field(q, F.radios(name, [opt]));
+
+// 단계별 화면 (실제 사이트의 page=0~4). ?steps=1 이면 한 단계씩 보여 주고 '다음'으로 넘어감
+const STEP_HTML = [
+  // 0 응시원서 기재 가이드
+  `<div class="sec-title">응시원서 기재 가이드</div>` +
+  `<div class="guide">학교명은 블라인드 처리하여 기재 (예: OO대학교)</div>` +
+  consentRadio('응시원서 기재 가이드를 확인 했습니까?', 'sub_ctg_1_1.0.sections.0', '네, 확인 했습니다. 증빙서류에 근거해서 지원서를 작성하겠습니다.'),
+
+  // 1 기본정보
+  `<div class="sec-title">지원자격</div>` +
+  consentRadio('공고문의 지원자격(공통지원자격, 모집분야별 지원자격)을 확인하였으며, 이를 충족합니까?', 'pre_required_2.0.sections.0', '네, 지원자격 요건에 충족합니다.') +
+
+  `<div class="sec-title">인적사항</div>` +
+  F.field('비상연락처', F.text('personal_info_3.0.sections.0')) +
+  F.field('지원자와의 관계', F.text('personal_info_3.0.sections.1')) +
+  F.field('생월일',
+    `<div class="row2"><div class="fc"><label class="mui-label" for="m1">월</label><div class="ib"><input id="m1" type="number" name="personal_info_3.0.sections.2.value.month"></div></div>` +
+    `<div class="fc"><label class="mui-label" for="d1">일</label><div class="ib"><input id="d1" type="number" name="personal_info_3.0.sections.2.value.day"></div></div></div>`,
+    { desc: '각 전형 진행시 본인 신분확인을 위해서만 활용' }) +
+
+  `<div class="sec-title">우대사항</div><div class="blk-title">장애</div>` +
+  `<div class="guide">해당 정보는 우대사항 적용 및 면접전형 동점자 처리 시에만 활용합니다.</div>` +
+  F.field('장애여부', F.radios('disabled_4.0.sections.0', ['대상', '비대상'])),
+
+  // 2 학력, NCS(교육, 경력, 경험, 자격)
+  `<div class="sec-title">학력사항</div>` +
+  region('대학교', 'university_10', 'degree', 1) +
+  region('대학원', 'graduate_11', 'degree', 0) +
+
+  `<div class="sec-title">NCS</div>` +
+  region('고등학교', 'highschool_12', 'hs', 0) +
+  region('대학교', 'university_13', 'univ', 1) +
+  region('대학원', 'graduate_14', 'univ', 0) +
+  region('학교교육', 'edu_univ_15', 'course', 1) +
+  region('직업교육', 'edu_vocation_16', 'vocation', 1) +
+  region('경력사항', 'career_17', 'career', 1) +
+  region('경험사항', 'experience_18', 'experience', 0) +
+  region('자격증(공고시작일 기준 유효한 자격증만 기재)', 'certificate_19', 'cert', 1) +
+  `<div class="blk-title">확인 사항</div>` +
+  F.field('지원서에 기재한 교육사항, 경력 및 경험사항, 자격증 등에 대해 추후 증빙확인 절차를 거칩니다.',
+    F.select('sub_ctg_20.0.sections.0', ['[추가질문 답변 선택]', '해당 내용을 확인하였으며, 이에 동의합니다.'])),
+
+  // 3 어학
+  `<div class="sec-title">공인외국어시험</div>` +
+  `<div class="guide">□ 공인외국어시험 — 접수마감일 이전 취득, 임용예정일 기준 유효한 성적만 인정</div>` +
+  `<div class="region" data-prefix="language_21" data-tpl="lang"><div class="block">${TPL.lang('language_21', 0)}${btnbar(false)}</div></div>`,
+
+  // 4 자기소개서
+  `<div class="sec-title">자기소개서</div><div class="blk-title">유의사항</div>` +
+  `<div class="guide">해당 문항에 100자 ~ 5,000자 범위에서 성실히 기재해 주십시오. 본인 이름 기재 시 불합격 처리합니다.</div>` +
+  `<div class="field"><div class="fbox">` +
+  `<div class="flabel">KAIST가 지원자를 채용해야 하는 이유에 관해 기술해 주십시오.<div class="req">*</div></div>` +
+  `<div class="desc">직업적 가치관, 문제 해결 역량, 그리고 대인관계 및 조직 융화력을 바탕으로 구체적 경험과 함께 기술 요망</div>` +
+  `<div class="counter"><span>글자수: 100 ~ 5000 자</span><span><b id="cnt">0</b> / 5000 자</span></div>` +
+  `<div class="fc"><textarea name="self_introduction_22.0.sections.0.value" rows="6" style="width:100%" placeholder="(100자 ~ 5000자 이내)"></textarea>` +
+  `<textarea aria-hidden="true" readonly tabindex="-1" style="visibility:hidden;position:absolute;overflow:hidden;height:0;top:0;left:0;width:100%"></textarea></div>` +
+  `</div></div>`,
+];
+
+const STEP_NAMES = ['응시원서 기재 가이드', '기본정보', '학력, NCS(교육, 경력, 경험, 자격)', '어학', '자기소개서'];
+const QS = new URLSearchParams(location.search);
+const STEP_MODE = QS.has('steps');
+let cur = Math.min(Math.max(parseInt(QS.get('page') || '0', 10) || 0, 0), STEP_HTML.length - 1);
+
+document.getElementById('app').innerHTML =
+  (STEP_MODE ? `<div class="stepper">${STEP_NAMES.map((n, i) => `<div class="st" data-i="${i}"><b>${i + 1}</b> <span>${n}</span></div>`).join('')}</div>` : '') +
+  STEP_HTML.map((html, i) => `<section class="step" data-step="${i}">${html}</section>`).join('');
+
+function showStep(n) {
+  cur = n;
+  document.querySelectorAll('section.step').forEach((s, i) => { s.style.display = !STEP_MODE || i === n ? '' : 'none'; });
+  document.querySelectorAll('.stepper .st').forEach((s, i) => {
+    s.classList.toggle('active', i === n);
+    if (i === n) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current');
+  });
+  if (!STEP_MODE) return;
+  const last = n === STEP_HTML.length - 1;
+  document.getElementById('btnPrev').style.display = n > 0 ? '' : 'none';
+  document.getElementById('btnNext').style.display = last ? 'none' : '';
+  document.getElementById('btnSubmit').style.display = last ? '' : 'none';
+  history.replaceState(null, '', `?steps=1&page=${n}`);
+  window.scrollTo(0, 0);
+}
+
+// 실제 사이트처럼 '다음'을 누르면 필수(*) 칸 검사 → 비어 있으면 "필수입력항목 입니다." 표시하고 안 넘어감
+function validateStep(stepEl) {
+  let ok = true;
+  stepEl.querySelectorAll('.Mui-error').forEach((e) => e.remove());
+  for (const f of stepEl.querySelectorAll('.field')) {
+    if (!f.getClientRects().length || !f.querySelector('.req')) continue;
+    const ctls = Array.from(f.querySelectorAll('input,select,textarea'))
+      .filter((c) => c.type !== 'hidden' && c.style.display !== 'none' && c.getAttribute('aria-hidden') !== 'true');
+    const radios = ctls.filter((c) => c.type === 'radio');
+    const filled = radios.length
+      ? radios.some((r) => r.checked)
+      : ctls.every((c) => (c.tagName === 'SELECT' ? c.selectedIndex > 0 : String(c.value).trim() !== ''));
+    if (!filled) {
+      ok = false;
+      const p = document.createElement('p');
+      p.className = 'MuiFormHelperText-root Mui-error';
+      p.textContent = '필수입력항목 입니다.';
+      f.querySelector('.fbox').appendChild(p);
+    }
+  }
+  return ok;
+}
+
+document.getElementById('btnNext').addEventListener('click', () => {
+  window.__nextCount = (window.__nextCount || 0) + 1;
+  if (!STEP_MODE) { window.__next = true; return; }
+  if (!validateStep(document.querySelector(`section.step[data-step="${cur}"]`))) return;
+  setTimeout(() => showStep(cur + 1), 300); // 저장 후 다음 단계 (서버 왕복 흉내)
+});
+document.getElementById('btnPrev').addEventListener('click', () => { if (STEP_MODE && cur > 0) showStep(cur - 1); });
+showStep(cur);
+
+// ───────────── 동작: 블록 추가/삭제 (React처럼 약간 늦게 렌더) ─────────────
+function renumber(regionEl) {
+  const p = regionEl.dataset.prefix;
+  regionEl.querySelectorAll(':scope > .block').forEach((b, i) => {
+    for (const el of b.querySelectorAll('[name]')) el.name = el.name.replace(new RegExp(`^${p}\\.\\d+\\.`), `${p}.${i}.`);
+  });
+}
+document.addEventListener('click', (ev) => {
+  const add = ev.target.closest('.btnbar .add');
+  if (add) {
+    const regionEl = add.closest('.region');
+    const block = add.closest('.block');
+    setTimeout(() => {
+      const n = regionEl.querySelectorAll(':scope > .block').length;
+      if (n >= 5) return;
+      const div = document.createElement('div');
+      div.className = 'block';
+      div.innerHTML = TPL[regionEl.dataset.tpl](regionEl.dataset.prefix, n) + btnbar(false);
+      if (block) block.after(div);
+      else { regionEl.innerHTML = ''; regionEl.appendChild(div); }
+      renumber(regionEl);
+    }, 120);
+    return;
+  }
+  const picker = ev.target.closest('input[data-picker]');
+  if (picker) openPicker(picker);
+});
+
+// 학력사항: '졸업' 선택 시 졸업일자 칸 표시 (조건부 칸)
+document.addEventListener('change', (ev) => {
+  const t = ev.target;
+  if (t.type === 'radio' && /\.sections\.2\.value$/.test(t.name) && t.closest('.region[data-tpl="degree"]')) {
+    const cond = t.closest('.block').querySelector('.cond');
+    if (cond) cond.classList.toggle('on', t.value === '졸업');
+  }
+});
+document.addEventListener('input', (ev) => {
+  if (ev.target.name === 'self_introduction_22.0.sections.0.value') document.getElementById('cnt').textContent = ev.target.value.length;
+});
+
+// ───────────── 검색 팝업 (MUI Dialog 재현: Enter로 검색, 행 클릭으로 선택) ─────────────
+const DATA = {
+  majors: { title: '전공 선택', items: [['', '', '', '경영학'], ['', '', '', '경영학과'], ['', '', '', '전자공학과'], ['', '', '', '컴퓨터공학과']] },
+  certificates: { title: '자격증 선택', items: [['', '우대', '대한상공회의소', '컴퓨터활용능력 1급'], ['', '우대', '대한상공회의소', '컴퓨터활용능력 2급'], ['', '우대', '국사편찬위원회', '한국사능력검정시험1급'], ['', '우대', '국사편찬위원회', '한국사능력검정시험2급'], ['필수', '', '한국산업인력공단', '정보처리산업기사']] },
+  // ↑ 정보처리기사는 일부러 빼 둠: 목록에 없을 때 "직접 입력하기" 경로 시험
+  languageTests: { title: '어학시험 선택', items: [['필수', '', 'ETS(Educational Testing Service)', 'TOEIC'], ['필수', '', 'ETS(Educational Testing Service)', 'TOEFL(ibt)'], ['필수', '', 'TEPS관리위원회', 'TEPS'], ['', '', 'ETS(Educational Testing Service)', 'TOEIC-Speaking'], ['', '', 'ACTFL', 'OPIc']] },
+};
+function openPicker(input) {
+  const kind = input.dataset.picker;
+  const d = DATA[kind];
+  const root = document.createElement('div');
+  root.className = 'picker-root';
+  root.innerHTML =
+    `<div class="backdrop"></div><div class="dialog" role="dialog"><h2><span>${d.title}</span><button type="button" class="x">clear</button></h2>` +
+    `<div class="guide">* 필수/우대 여부는 지원자가 선택한 지원자격이나 지원분야에 따라 조건이 다를 수 있습니다.</div>` +
+    `<input type="text" placeholder="검색어를 입력해주세요." style="width:95%;margin:8px 0">` +
+    `<div class="rows"></div><button type="button" class="more">더보기</button></div>`;
+  document.body.appendChild(root);
+  const rows = root.querySelector('.rows');
+  const close = () => root.remove();
+  const choose = (name, code) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    setter.call(input, name);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    const codeEl = document.querySelector(`input[name="${input.name.replace(/\.value$/, '')}.${kind}_code"]`);
+    if (codeEl) codeEl.value = code;
+    setTimeout(close, 80);
+  };
+  const render = (term) => {
+    const list = d.items.map((r, i) => [...r, String(1000 + i)]).filter((r) => !term || r[3].toLowerCase().includes(term.toLowerCase()));
+    rows.innerHTML = `<div><div>필수 여부</div><div>우대 여부</div><div>발급기관</div><div>${d.title.replace(' 선택', '')}</div></div>` +
+      (list.length
+        ? list.map((r) => `<div class="item" data-name="${r[3]}" data-code="${r[4]}"><div>${r[0] || '–'}</div><div>${r[1] || '–'}</div><div>${r[2] || '–'}</div><div>[${r[3]}]</div></div>`).join('')
+        : `<div class="item" data-name="${term}" data-code=""><div>–</div><div>–</div><div></div><div>[${term}]<span>으로 직접 입력하기</span></div></div>`);
+  };
+  setTimeout(() => render(''), 100);
+  const search = root.querySelector('input');
+  search.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') setTimeout(() => render(search.value.trim()), 250); // 서버 검색처럼 지연
+  });
+  root.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  root.querySelector('.x').addEventListener('click', close);
+  rows.addEventListener('click', (e) => {
+    const item = e.target.closest('.item');
+    if (item) choose(item.dataset.name, item.dataset.code);
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+{
+  "_설명": "채용 플랫폼별 정보 목록. 나중에 통합 자동화(사이트 자동 인식·순서대로 지원)할 때 이 파일을 기준으로 삼는다. 개인정보는 넣지 않는다(→ private/<플랫폼>/).",
+  "updated": "2026-11-28",
+  "platforms": [
+    {
+      "id": "fairy",
+      "name": "페어리 (fairy.im·fairyhr.com, Hustation)",
+      "host": "*.fairy.im, *.fairyhr.com",
+      "hostNote": "fairyhr.com도 같은 플랫폼 (2026-11-28 ksif.fairyhr.com 첫 화면 확인, 지원서 화면 미확인). 이용 기관: 한국보훈복지의료공단, 한국장애인개발원, 세종학당재단, 한국청소년활동진흥원, 한국청소년상담복지개발원, 한국공정거래조정원, 강원대학교병원 / fairy.im: KAIST, 국립공원공단, 국립생태원",
+      "adapter": "extension/content/sites/fairy.js",
+      "fixture": "test/fixtures/fairy-kaist.html",
+      "notes": "sites/fairy/README.md",
+      "status": "mock-verified",
+      "steps": "SPA 단계(?page=0..4), 하단 다음/제출하기",
+      "picker": "페이지 안 MUI 대화상자",
+      "postings": [
+        {
+          "org": "KAIST",
+          "title": "2026 하반기 일반직 직원 채용",
+          "url": "https://kaist.fairy.im/application/application-forms/632?page=0",
+          "notes": "sites/fairy/kaist-632.md",
+          "private": "private/fairy/"
+        }
+      ]
+    },
+    {
+      "id": "jobnlab",
+      "name": "잡앤피플랩 (JOB&PEOPLE LAB)",
+      "host": "*.jobnlab.co.kr",
+      "adapter": "extension/content/sites/jobnlab.js",
+      "fixture": "test/fixtures/jobnlab-nmkl.html",
+      "notes": "sites/jobnlab/README.md",
+      "status": "mock-verified",
+      "steps": "인증 화면(본인인증·이메일·비밀번호·약관, 사용자) → 지원서 작성 화면 한 페이지(저장 후 다음 단계) → 지원서 보기(최종입사지원, 사용자)",
+      "blind": "페이지 안내로 감지 — 출신학교명 입력 금지",
+      "picker": "별도 창(window.open) 검색 → 같은 검색을 직접 요청 후 사이트 등록 함수 호출",
+      "postings": [
+        {
+          "org": "국립한국문학관",
+          "title": "2027년 제1차 직원 채용",
+          "url": "https://nmkl.jobnlab.co.kr/application/reg/auth/?recruitid=1001",
+          "notes": "sites/jobnlab/nmkl-1001.md",
+          "private": "private/jobnlab/"
+        }
+      ]
+    },
+    {
+      "id": "airecruit",
+      "name": "AI-Recruit",
+      "host": "*.ai-recruit.kr",
+      "adapter": "extension/content/sites/airecruit.js",
+      "notes": "sites/airecruit/README.md",
+      "status": "mock-verified",
+      "steps": "공고 지원하기(사용자) → 로그인 → /applicant/:id mat-stepper 3단계(기본정보·입사지원·자기소개서, 각 다음으로) → 제출하기(사용자)",
+      "tech": "Angular 17 + Angular Material(mat-select 등 커스텀 드롭다운)",
+      "postings": [
+        {
+          "org": "한국보건의료정보원",
+          "title": "2026년 6차 직원채용 (마감 2026-11-26 14:00)",
+          "url": "https://khis.ai-recruit.kr/recruits/6af16dab10a67f2f43e98297",
+          "notes": "sites/airecruit/khis-6af16dab.md",
+          "private": "private/airecruit/"
+        }
+      ],
+      "fixture": "test/fixtures/airecruit-khis.html",
+      "picker": "mat-select(커스텀 드롭다운) 목록 선택, 자격증명은 mat-autocomplete"
+    },
+    {
+      "id": "saramin",
+      "name": "사람인",
+      "host": "*.saramin.co.kr",
+      "status": "host-only",
+      "notes": "sites/saramin/"
+    },
+    {
+      "id": "incruit",
+      "name": "인크루트",
+      "host": "*.incruit.com",
+      "status": "host-only",
+      "notes": "sites/incruit/"
+    },
+    {
+      "id": "recruiter",
+      "name": "리크루터 (마이다스아이티 MRS2)",
+      "host": "*.recruiter.co.kr",
+      "status": "mock-verified",
+      "notes": "sites/recruiter/README.md",
+      "adapter": "extension/content/sites/recruiter.js",
+      "fixture": "test/fixtures/recruiter-keis.html",
+      "steps": "registResume(동의·이메일 인증, 사용자) → writeResume 5단계 탭(기본정보·경험/경력/교육·자격/시험·자기소개서·최종제출), 다음=폼 제출",
+      "picker": "검색칸 Enter → 결과 목록 / 직접 등록",
+      "postings": [
+        {
+          "org": "한국고용정보원",
+          "title": "2026년도 2차 계약직(대체인력) (마감 2026-11-24 16:00)",
+          "url": "https://keis.recruiter.co.kr/app/applicant/registResume?jobnoticeSn=272185&systemKindCode=MRS2",
+          "notes": "sites/recruiter/keis-272185.md",
+          "private": "private/recruiter/"
+        }
+      ]
+    },
+    {
+      "id": "jinhak",
+      "name": "진학어플라이",
+      "host": "*.jinhakapply.com",
+      "status": "host-only"
+    },
+    {
+      "id": "jobkorea",
+      "name": "잡코리아",
+      "host": "*.jobkorea.co.kr",
+      "status": "host-only"
+    },
+    {
+      "id": "career",
+      "name": "커리어",
+      "host": "*.career.co.kr",
+      "status": "host-only",
+      "seenAt": "2026-11-28 잡알리오 36건 — 한국교통안전공단(kotsa1.career.co.kr)"
+    },
+    {
+      "id": "plusrecruit",
+      "name": "플러스리크루트",
+      "host": "*.plusrecruit.co.kr",
+      "status": "host-only",
+      "seenAt": "2026-11-28 잡알리오 10건 — (재)우체국물류지원단(pola.plusrecruit.co.kr)"
+    },
+    {
+      "id": "applyin",
+      "name": "applyin.co.kr",
+      "host": "*.applyin.co.kr",
+      "status": "host-only",
+      "seenAt": "2026-11-28 잡알리오 2건 — 국방과학연구소(add), 한국생명존중희망재단(kfsp)"
+    },
+    {
+      "id": "recruitlab",
+      "name": "리크루트랩",
+      "host": "*.recruitlab.co.kr",
+      "status": "host-only",
+      "seenAt": "2026-11-28 잡알리오 1건 — 가덕도신공항건설공단(g-airport)"
+    },
+    {
+      "id": "careerlink",
+      "name": "커리어링크",
+      "host": "*.careerlink.kr",
+      "status": "host-only",
+      "seenAt": "2026-11-28 잡알리오 1건 — 그랜드코리아레저(grandkorea)"
+    },
+    {
+      "id": "cairos",
+      "name": "cairos.co.kr",
+      "host": "*.cairos.co.kr",
+      "status": "host-only",
+      "seenAt": "2026-11-28 잡알리오 1건 — 코레일테크(korailtech)"
+    }
+  ],
+  "survey": {
+    "date": "2026-11-28",
+    "source": "job.alio.go.kr 진행중 공고 464건(115기관) 상세 페이지의 외부 링크 도메인",
+    "byPostings": "recruiter 119 · career 36 · incruit 14 · fairyhr 12 · plusrecruit 10 · saramin 6 · fairy.im 3 · applyin 2 · recruitlab·careerlink·cairos 각 1 (jobnlab·ai-recruit·jinhak·jobkorea 0)",
+    "note": "공고 수는 그 도메인 링크가 있는 공고 수. 한 기관이 공고를 여러 건 올리면 커짐(career·plusrecruit). 나머지는 기관 자체 채용 사이트"
+  },
+  "status_values": {
+    "host-only": "호스트만 등록, 범용 엔진으로 동작. 구조 자료 필요",
+    "in-progress": "구조 수집·어댑터 작성 중",
+    "mock-verified": "실제 구조를 재현한 모의 페이지에서 자동 테스트 통과",
+    "live-verified": "실제 사이트에서 사용자가 확인"
+  }
+}
