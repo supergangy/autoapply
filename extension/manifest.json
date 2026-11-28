@@ -3,9 +3,20 @@
   "name": "AutoApply - 입사지원서 자동 입력",
   "version": "0.1.0",
   "description": "저장해 둔 프로필로 공기업 채용 사이트 입사지원서의 인적·학력·교육·자격 사항 등을 자동으로 채웁니다. 제출은 직접 합니다.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "homepage_url": "https://github.com/supergangy/autoapply",
   "action": {
     "default_popup": "popup/popup.html",
-    "default_title": "AutoApply"
+    "default_title": "AutoApply",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
   },
   "options_ui": {
     "page": "options/options.html",

@@ -1,0 +1,8 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1280px; height: 800px; overflow: hidden; background: #eef2ff; font-family: "Noto Sans KR", "Malgun Gothic", sans-serif; color: #0f172a; }
+.cap { height: 104px; display: flex; align-items: center; gap: 20px; padding: 0 40px; background: linear-gradient(90deg, #1d4ed8, #2563eb); color: #fff; }
+.cap img { width: 64px; height: 64px; }
+.cap b { display: block; font-size: 30px; font-weight: 700; letter-spacing: -0.5px; }
+.cap span { display: block; font-size: 17px; opacity: 0.9; margin-top: 4px; }
+.stage { position: absolute; top: 104px; left: 0; right: 0; bottom: 0; }
+.stage iframe { width: 100%; height: 100%; border: 0; background: #fff; }

@@ -3,3 +3,4 @@ private/
 *.profile.json
 autoapply-profile-*.json
 .claude/settings.local.json
+store/dist/

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>shot</title><link rel="stylesheet" href="common.css"></head>
+<body>
+<!-- 스토어 스크린샷 4: 프로필 편집 화면 (가상의 샘플 프로필) -->
+<div class="cap"><img src="../icon.svg" alt=""><div><b>NCS 표준 지원서 기준 프로필</b><span>한 번 입력하면 모든 사이트에서 다시 써요 · JSON으로 백업·다른 PC로 옮기기</span></div></div>
+<div class="stage"><iframe id="opt"></iframe></div>
+<script src="../../extension/shared/schema.js"></script>
+<script src="../../extension/shared/sample-profile.js"></script>
+<script>
+(async () => {
+  const base = new URL('../../extension/options/', location.href).href;
+  const stub = `<base href="${base}"><script>
+    window.chrome = { storage: { local: { get: async () => ({ profile: parent.AutoApply.sampleProfile }), set: async () => {} } }, runtime: { id: 'x' } };
+  <\/script>`;
+  const html = (await fetch(base + 'options.html').then((r) => r.text())).replace('<head>', '<head>' + stub);
+  opt.onload = () => setTimeout(() => { document.title = 'ready'; }, 300);
+  opt.srcdoc = html;
+})();
+</script>
+</body></html>

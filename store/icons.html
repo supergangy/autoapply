@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- 빌드용: icon.svg를 정확한 크기의 PNG(투명 배경)로 그려 base64로 내보냄 (build.sh가 --dump-dom으로 읽음) -->
+<body>
+<script>
+(async () => {
+  const svg = await fetch('icon.svg').then((r) => r.text());
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
+  const out = {};
+  for (const size of [16, 32, 48, 128]) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    // 작은 아이콘은 여백(16/128)을 줄여 더 크게
+    const pad = size <= 32 ? -size * 0.09 : 0;
+    x.drawImage(img, pad, pad, size - 2 * pad, size - 2 * pad);
+    out[size] = c.toDataURL('image/png');
+  }
+  const pre = document.createElement('pre');
+  pre.id = 'out';
+  pre.textContent = 'ICONS' + JSON.stringify(out) + 'END';
+  document.body.append(pre);
+})();
+</script>
+</body>

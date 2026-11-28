@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>shot</title><link rel="stylesheet" href="common.css"></head>
+<body>
+<!-- 스토어 스크린샷 1: 모의 지원서(가상 샘플 프로필)를 채운 화면 -->
+<div class="cap"><img src="../icon.svg" alt=""><div><b>지원서 빈 칸을 내 프로필로 한 번에</b><span>학력·자격·어학·경력 표는 행을 늘려 가며 채우고, 채운 칸은 색으로 표시해요</span></div></div>
+<div class="stage"><iframe id="f" src="../../test/fixtures/ncs-standard.html"></iframe></div>
+<script src="../../extension/shared/schema.js"></script>
+<script src="../../extension/shared/sample-profile.js"></script>
+<script src="../../extension/content/util.js"></script>
+<script src="../../extension/content/dictionary.js"></script>
+<script src="../../extension/content/adapters.js"></script>
+<script src="../../extension/content/sites/fairy.js"></script>
+<script src="../../extension/content/sites/jobnlab.js"></script>
+<script src="../../extension/content/sites/airecruit.js"></script>
+<script src="../../extension/content/sites/recruiter.js"></script>
+<script src="../../extension/content/sites/yonsei.js"></script>
+<script src="../../extension/content/scanner.js"></script>
+<script src="../../extension/content/filler.js"></script>
+<script src="../../extension/content/panel.js"></script>
+<script src="../../extension/content/autopilot.js"></script>
+<script src="../../extension/content/main.js"></script>
+<script>
+f.onload = async () => {
+  const d = f.contentDocument;
+  await AutoApply.run('fill', { profile: AutoApply.sampleProfile, options: { addRows: true } }, d);
+  document.title = 'ready';
+};
+</script>
+</body></html>
