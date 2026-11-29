@@ -1083,6 +1083,26 @@
     // 2) 표가 아닌 반복 블록: 모자라면 '추가하기'로 늘림
     await ensureBlocks(doc, profile, opts, record);
 
+    // 2.5) 입력칸 분석으로는 못 찾는 위젯을 어댑터가 직접 채움 (버튼형 선택·자체 드롭다운·주소 검색 창 등)
+    //      어댑터가 맡은 칸은 data-aa-ignore 등으로 아래 단일 항목 분석에서 빠짐
+    if (adapter.customFill) {
+      const H = Object.assign({}, PICK_HELPERS, {
+        overwrite: !!opts.overwrite, pickByText, parseDate, sleep: U.sleep,
+        mark: (el) => U.mark(el, 'filled'), snap,
+      });
+      let extra = [];
+      try {
+        extra = (await adapter.customFill(doc, profile, H)) || [];
+      } catch (e) {
+        extra = [{ label: adapter.name, status: 'error', note: String((e && e.message) || e) }];
+      }
+      for (const x of extra) {
+        const { controls, ...rest } = x;
+        const cs = (controls || []).filter(Boolean);
+        record(cs[0] || {}, Object.assign({ section: '', before: '', after: '' }, rest, { _controls: cs }));
+      }
+    }
+
     // 3) 단일 항목 — 2회차는 1회차 입력으로 새로 나타나거나 활성화된 칸 처리
     // 블록에서 먼저 골라야 하는 칸 (adapter.keyColumns, 예: { certificates: 'bonus' } — 구분을 바꾸면 아래 칸이 초기화됨)
     const keyCols = adapter.keyColumns || {};

@@ -115,7 +115,7 @@
     { key: 'basic.emergencyRelation', kind: 'text', label: /지원자와의관계|(비상|긴급)연락.*관계|^관계$/, strict: true },
     { key: 'basic.emergencyPhone', kind: 'phone', label: /(비상|긴급)(연락|전화)/, strict: true },
     { key: 'basic.nameEn', kind: 'nameEn', label: /영문(성명|이름|명)?$|(성명|이름)\(?영문|englishname/, strict: true },
-    { key: 'basic.nameHanja', kind: 'text', label: /한자/, strict: true },
+    { key: 'basic.nameHanja', kind: 'text', label: /한자|한문/, strict: true },
     { key: 'basic.nameKo', kind: 'text', label: /^(지원자)?(성명|이름|성함)(\(?(한글|국문)\)?)?$|^(한글|국문)(성명|이름)$/, strict: true },
     { key: 'basic.birth', kind: 'date', label: /생년월일|생월일|출생일|생일|birth/ },
     { key: 'basic.gender', kind: 'choice', label: /^성별$|gender/ },
@@ -164,6 +164,7 @@
     { key: 'basic.address2', kind: 'text', attr: /addr(ess)?_?(2|dtl|detail)/i },
     { key: 'basic.address', kind: 'address', attr: /addr(ess)?_?1?$/i },
     { key: 'basic.nameEn', kind: 'nameEn', attr: /(eng|en)_?(nm|name)/i },
+    { key: 'basic.nameHanja', kind: 'text', attr: /(chinese|hanja|chn|hnj)_?(nm|name)/i },
     { key: 'basic.nameKo', kind: 'text', attr: /^(kor_?|kr_?)?(nm|name|user_?name|apply_?nm)$/i },
   ];
 
@@ -180,6 +181,7 @@
     ['의병전역', '의병제대', '의병'],
     ['소집해제', '소집해제(사회복무)', '복무만료'],
     ['육군', '육'], ['해군', '해'], ['공군', '공'], ['해병대', '해병'],
+    ['의무경찰', '의경'], ['전투경찰', '전경'], ['해양경찰', '해경'], ['사회복무요원', '사회복무', '공익', '공익근무요원'],
     ['고등학교', '고졸', '고교', '고등학교졸업'],
     ['대학교(23년)', '대학교(23년제)', '대학(23년)', '전문대', '전문대학', '전문학사', '23년제', '초대졸', '2년제', '3년제'],
     ['대학교(4년)', '대학교(4년제)', '대학(4년)', '대학교4년', '4년제', '학사', '대졸'],

@@ -275,7 +275,9 @@
         byKey.get(radioKey).controls.push(el);
         continue;
       }
-      const cands = U.labelList(el);
+      let cands = U.labelList(el);
+      // 라벨이 멀리 떨어진 화면(리크루터 v1: 항목 제목 p가 칸보다 6단계 위)은 어댑터가 알려 줌
+      if (!cands.length && adapter.labelFallback) cands = adapter.labelFallback(el) || [];
       const prim = cands[0] || { el: null, text: '' };
       const sub = U.subLabel(el);
       const section = sectionOf(el);

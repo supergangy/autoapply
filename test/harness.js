@@ -668,6 +668,25 @@ const RECRUITER_STEP1_EXPECT = [
   ["[안전] '다음' 안 눌림", () => !!W5().__nextCount, false],
 ];
 
+// 리크루터 새 화면(v1): 병역 버튼·드롭다운, 날짜(YYYY.MM.DD), 주소 검색 창 + 상동, 한문이름
+const W4 = () => frame.contentWindow;
+const RECRUITER_V1_EXPECT = [
+  ['한문이름', v('[name="basicInfoGroupAnswers.chineseName"]'), '洪吉童'],
+  ['영문이름', v('[name="basicInfoGroupAnswers.englishName"]'), 'HONG GILDONG'],
+  ['생년월일 (YYYY.MM.DD)', v('input[placeholder="YYYY.MM.DD"]'), '1998.03.15'],
+  ['병역구분 군필 버튼', (d) => d.querySelector('#milTabs button[style*="white"]').textContent.trim(), '군필'],
+  ['입대일', v('#milBody input[placeholder="입대일"]'), '2018.03.05'],
+  ['제대일', v('#milBody input[placeholder="제대일"]'), '2019.10.04'],
+  ['계급 드롭다운', (d) => d.querySelector('[data-opts=rank]').textContent.trim(), '병장'],
+  ['제대구분 (만기전역→만기제대)', (d) => d.querySelector('[data-opts=discharge]').textContent.trim(), '만기제대'],
+  ['군별 드롭다운', (d) => d.querySelector('[data-opts=branch]').textContent.trim(), '육군'],
+  ['현주소 우편번호', v('[name="addressGroupResumeItemAnswers.currentAddress.zipCode"]'), '06236'],
+  ['현주소 (123-4 말고 123)', v('[name="addressGroupResumeItemAnswers.currentAddress.address"]'), '서울특별시 강남구 테헤란로 123 (역삼동)'],
+  ['현주소 상세', v('[name="addressGroupResumeItemAnswers.currentAddress.detailAddress"]'), '4층 401호'],
+  ['주민등록지 (상동)', v('[name="addressGroupResumeItemAnswers.residentAddress.address"]'), '서울특별시 강남구 테헤란로 123 (역삼동)'],
+  ['주민등록지 상세 (상동)', v('[name="addressGroupResumeItemAnswers.residentAddress.detailAddress"]'), '4층 401호'],
+];
+
 const RECRUITER_STEP3_EXPECT = [
   ['자격증 블록 3개 (아이콘 추가 버튼)', (d) => d.querySelectorAll('[data-loop="license"]').length, 3],
   ['자격증1 (띄어쓰기 뺀 검색어로 목록 선택)', rval('license[0].licenseName'), '컴퓨터활용능력1급'],
@@ -1135,6 +1154,49 @@ const SUITES = [
       ['재실행 시 새로 입력 0건', again.counts.filled, 0],
       ['재실행 시 자격증 블록 그대로 3개', d.querySelectorAll('[data-loop="license"]').length, 3],
     ]),
+  },
+  {
+    name: '리크루터 새 화면(v1) 기본정보 — 병역 버튼·드롭다운·주소 검색 창',
+    fixture: 'fixtures/recruiter-v1.html',
+    options: { overwrite: false, addRows: true },
+    expect: RECRUITER_V1_EXPECT,
+    extra: (report) => check([
+      ['플랫폼 인식', report.platform, '리크루터(마이다스)'],
+      ['주소 검색은 한 번만 (주민등록지는 상동)', W4().__addrSearches.length, 1],
+      ['주민등록지 안내: 상동', /상동/.test((report.items.find((i) => i.label === '주민등록지') || {}).note || ''), true],
+      ['병역 결과에 군필', (report.items.find((i) => i.target === '병역구분') || {}).after, '군필'],
+      ['주소 칸이 단일 항목으로 중복 안 됨', report.items.filter((i) => /우편번호|^주소$|상세/.test(i.label)).length, 0],
+      ['성별 남 (라벨이 멀리 있는 라디오)', doc().querySelector('[name="basicInfoGroupAnswers.gender"][value=M]').checked, true],
+      ['검색 창 닫힘', !!doc().querySelector('[role=document]'), false],
+      ['드롭다운 닫힘', !!doc().querySelector('#dropdown-body'), false],
+    ]),
+    rerun: (again) => check([
+      ['재실행 시 새로 입력 0건', again.counts.filled, 0],
+      ['재실행 시 병역 버튼 다시 안 누름', W4().__milClicks, 1],
+      ['재실행 시 주소 다시 검색 안 함', W4().__addrSearches.length, 1],
+    ]),
+  },
+  {
+    name: '리크루터 v1 — 면제 + 주소 없는 프로필',
+    fixture: 'fixtures/recruiter-v1.html',
+    profile: (() => {
+      const p = JSON.parse(JSON.stringify(AA.sampleProfile));
+      Object.assign(p.military, { status: '면제', exemptionReason: '질병(4급 판정 후 면제)' });
+      Object.assign(p.basic, { zipcode: '', address1: '', address2: '' });
+      return p;
+    })(),
+    options: { overwrite: false, addRows: true },
+    expect: [
+      ['병역 면제 버튼', (d) => d.querySelector('#milTabs button[style*="white"]').textContent.trim(), '면제'],
+      ['면제사유', v('[name="militaryGroupAnswers.militaryItemAnswer.exemptionReason"]'), '질병(4급 판정 후 면제)'],
+      ['입대일은 비움', v('#milBody input[placeholder="입대일"]'), ''],
+      ['현주소 비움', v('[name="addressGroupResumeItemAnswers.currentAddress.zipCode"]'), ''],
+    ],
+    extra: (report) => check([
+      ['현주소: 프로필에 값 없음', (report.items.find((i) => i.label === '현주소') || {}).status, 'novalue'],
+      ['주소 검색 창 안 엶', W4().__addrSearches.length, 0],
+    ]),
+    rerun: (again) => check([['재실행 시 새로 입력 0건', again.counts.filled, 0]]),
   },
 ];
 

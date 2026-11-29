@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="autoapply-adapter" content="recruiter">
+<title>지원서 작성 | [테스트] 리크루터 새 화면(v1) 모의</title>
+<!--
+  리크루터 새 화면(/v1/applicant/resume-form, React) 모의 — 2026-11-30 kumc.recruiter.co.kr 공고 270212 1단계 구조.
+  칸 모양(태그·name·placeholder·버튼 글자)은 라이브 화면에서 옮겨 왔고, 클래스는 뺌(ats-group만 남김). 값은 모두 비어 있음.
+  동작은 사이트를 흉내: 병역구분 버튼(첫 버튼 기본) → 군필/복무중이면 아래 칸 열림, 자체 드롭다운(#dropdown-body),
+  '주소입력' 창(role=document, 가짜 도로명주소 목록), '상동'(현주소 복사). 저장·다음 버튼 없음.
+-->
+<style>
+  body { font: 14px/1.5 "Malgun Gothic", sans-serif; margin: 0; background: #f3f4f6; color: #222; }
+  .wrap { max-width: 860px; margin: 0 auto; background: #fff; padding: 16px 28px 60px; }
+  .wrap > div { margin: 14px 0; }
+  .wrap > div > div:first-child > p { font-weight: 600; margin: 0 0 4px; }
+  input[type=text] { padding: 5px; border: 1px solid #aaa; }
+  input:disabled { background: #eee; }
+  li { list-style: none; display: inline-block; }
+  .ats-group { position: relative; display: inline-block; }
+  #dropdown-body { position: absolute; z-index: 5; background: #fff; border: 1px solid #999; }
+  #dropdown-body li { display: block; }
+  [role=document] { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); width: 548px; background: #fff; border: 1px solid #333; padding: 12px; z-index: 10; }
+  [role=document] li { display: block; cursor: pointer; border-bottom: 1px solid #ddd; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>기본정보</h1>
+<div><div><p>이름</p><div><span>*</span></div></div><div><span data-review-key="1@" style="display: contents;"><div style="width: 100%;"><div class="ats-group"><input maxlength="100" placeholder="홍길동" type="text" name="basicInfoGroupAnswers.name"></div></div></span></div></div>
+<div><div><p>생년월일</p><div><span>*</span></div></div><div><span data-review-key="2@" style="display: contents;"><div><div style="width: 100%;"><div><div class="ats-group"><div></div><input placeholder="YYYY.MM.DD" type="text" style="width: 100%;"></div></div></div></div></span></div></div>
+<div><div><p>영문이름</p><div><span>*</span></div></div><div><span data-review-key="3@" style="display: contents;"><div style="width: 100%;"><div class="ats-group"><input maxlength="100" placeholder="영문이름을 입력해주세요." type="text" name="basicInfoGroupAnswers.englishName"></div></div></span></div></div>
+<div><div><p>한문이름</p><div></div></div><div><span data-review-key="4@" style="display: contents;"><div style="width: 100%;"><div class="ats-group"><input maxlength="100" placeholder="한문이름을 입력해주세요." type="text" name="basicInfoGroupAnswers.chineseName"></div></div></span></div></div>
+<div><div><p>성별</p><div><span>*</span></div></div><div><span data-review-key="5@" style="display: contents;"><div direction="column"><fieldset><legend></legend><label><input type="radio" name="basicInfoGroupAnswers.gender" value="M"><span><p style="margin-right: 18px;">남</p></span></label><label><input type="radio" name="basicInfoGroupAnswers.gender" value="F"><span><p>여</p></span></label></fieldset></div></span></div></div>
+
+<h2>병역/취업우대</h2>
+<div id="mil"><div><p>병역</p><div></div></div><div><div><span data-review-key="10@" style="display: contents;"><div id="milTabs"><li><button type="button" style="min-width: 86px; height: 32px; color: rgb(150, 1, 33); background-color: white;"><p>비대상</p></button></li><li><button type="button" style="min-width: 86px; height: 32px;"><p>군필</p></button></li><li><button type="button" style="min-width: 86px; height: 32px;"><p>미필</p></button></li><li><button type="button" style="min-width: 86px; height: 32px;"><p>면제</p></button></li><li><button type="button" style="min-width: 86px; height: 32px;"><p>복무중</p></button></li></div></span><div id="milBody"><div><span data-review-key="11@" style="display: contents;"><div><div><div style="width: 100%;"><div><div class="ats-group"><div></div><input placeholder="입대일" disabled="" type="text"></div></div></div></div><div><div style="width: 100%;"><div><div class="ats-group"><div></div><input placeholder="제대일" disabled="" type="text"></div></div></div></div></div></span></div><div><button type="button" disabled="">18 개월</button><button type="button" disabled="">21 개월</button><button type="button" disabled="">24 개월</button></div></div><div id="milDd"><span data-review-key="12@" style="display: contents;"><div direction="column"><div class="ats-group" style="width: 100%;"><button type="button" disabled="" data-opts="rank"><p>계급을 선택해주세요.</p></button></div></div></span><span data-review-key="13@" style="display: contents;"><div direction="column"><div class="ats-group" style="width: 100%;"><button type="button" disabled="" data-opts="discharge"><p>제대구분을 선택해주세요.</p></button></div></div></span><span data-review-key="14@" style="display: contents;"><div direction="column"><div class="ats-group" style="width: 100%;"><button type="button" disabled="" data-opts="branch"><p>군별을 선택해주세요.</p></button></div></div></span></div><div id="milExempt" hidden><span data-review-key="15@" style="display: contents;"><div class="ats-group"><input maxlength="100" placeholder="면제사유" type="text" name="militaryGroupAnswers.militaryItemAnswer.exemptionReason"></div></span></div></div></div></div>
+
+<h2>인적사항</h2>
+<div><div><p>현주소</p><div></div></div><div><div><div><button type="button" data-addr="open">주소입력</button><span style="display: contents;"><div style="width: 160px;"><div class="ats-group"><input maxlength="300" placeholder="우편번호" disabled="" type="text" name="addressGroupResumeItemAnswers.currentAddress.zipCode"></div></div></span><span style="display: contents;"><div style="width: 100%;"><div class="ats-group"><input maxlength="300" placeholder="주소" disabled="" type="text" name="addressGroupResumeItemAnswers.currentAddress.address"></div></div></span></div><div><span style="display: contents;"><div style="width: 100%;"><div class="ats-group"><input maxlength="100" placeholder="상세 주소를 입력해주세요." disabled="" type="text" name="addressGroupResumeItemAnswers.currentAddress.detailAddress"></div></div></span></div></div></div></div>
+<div><div><p>주민등록지</p><div></div></div><div><div><div><button type="button" data-addr="open">주소입력</button><button type="button" data-addr="same">상동</button><span style="display: contents;"><div style="width: 160px;"><div class="ats-group"><input maxlength="300" placeholder="우편번호" disabled="" type="text" name="addressGroupResumeItemAnswers.residentAddress.zipCode"></div></div></span><span style="display: contents;"><div style="width: 100%;"><div class="ats-group"><input maxlength="300" placeholder="주소" disabled="" type="text" name="addressGroupResumeItemAnswers.residentAddress.address"></div></div></span></div><div><span style="display: contents;"><div style="width: 100%;"><div class="ats-group"><input maxlength="100" placeholder="상세 주소를 입력해주세요." disabled="" type="text" name="addressGroupResumeItemAnswers.residentAddress.detailAddress"></div></div></span></div></div></div></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const text = (el) => el.textContent.replace(/\s+/g, ' ').trim();
+  window.__milClicks = 0;
+  window.__addrSearches = [];
+
+  // ── 병역구분 버튼: 첫 버튼(비대상) 기본. 군필·복무중이면 기간·계급·군별(군필은 제대구분도) 열림, 면제면 면제사유
+  const tabs = $$('#milTabs button');
+  function setStatus(btn) {
+    tabs.forEach((b) => { b.style.color = ''; b.style.backgroundColor = ''; });
+    btn.style.color = 'rgb(150, 1, 33)'; btn.style.backgroundColor = 'white';
+    const st = text(btn);
+    const on = st === '군필' || st === '복무중';
+    document.getElementById('milBody').hidden = st === '면제';
+    document.getElementById('milDd').hidden = st === '면제';
+    document.getElementById('milExempt').hidden = st !== '면제';
+    const [start, end] = $$('#milBody input');
+    start.disabled = !on; end.disabled = st !== '군필';
+    $$('#milBody button').forEach((b) => { b.disabled = !on; });
+    $$('#milDd [data-opts]').forEach((b) => { b.disabled = !on || (b.dataset.opts === 'discharge' && st === '복무중'); });
+  }
+  tabs.forEach((b) => b.addEventListener('click', () => { window.__milClicks++; setStatus(b); }));
+
+  // ── 자체 드롭다운
+  const OPTS = {
+    rank: ['이병', '일병', '상병', '병장', '하사', '중사', '상사', '소위', '중위', '대위', '기타'],
+    discharge: ['만기제대', '소집해제', '의가사제대', '의병제대', '불명예제대', '상이제대'],
+    branch: ['육군', '해군', '공군', '해병', '전경', '의경', '해경', '공익', '병역특례', '카투사', '의무소방', '기타'],
+  };
+  $$('#milDd [data-opts]').forEach((trg) => {
+    const ph = text(trg);
+    trg.addEventListener('click', () => {
+      const old = trg.parentElement.querySelector('#dropdown-body');
+      if (old) { old.remove(); return; }
+      const body = document.createElement('div');
+      body.id = 'dropdown-body';
+      const list = [['선택안함_옵션', '선택안함'], ...OPTS[trg.dataset.opts].map((t, i) => [String(i + 1).padStart(2, '0'), t])];
+      body.innerHTML = `<ul><div><input type="text"></div>${list.map(([v, t]) => `<li><button type="button" value="${v}"><span><p>${t}</p></span></button></li>`).join('')}</ul>`;
+      body.addEventListener('click', (e) => {
+        const b = e.target.closest('button[value]');
+        if (!b) return;
+        trg.querySelector('p').textContent = b.value === '선택안함_옵션' ? ph : text(b);
+        body.remove();
+      });
+      trg.parentElement.appendChild(body);
+    });
+  });
+
+  // ── 주소입력 창 (가짜 도로명주소 검색)
+  const JUSO = [
+    { road: '서울특별시 강남구 테헤란로 123 (역삼동)', jibun: '서울특별시 강남구 역삼동 737', bd: '', zip: '06236' },
+    { road: '서울특별시 강남구 테헤란로 123-4 (역삼동)', jibun: '서울특별시 강남구 역삼동 737-1', bd: '', zip: '06237' },
+    { road: '세종특별자치시 한누리대로 2130 (보람동)', jibun: '세종특별자치시 보람동 718', bd: '세종특별자치시청', zip: '30151' },
+  ];
+  const norm = (s) => s.replace(/\([^)]*\)/g, '').replace(/\s+/g, '');
+  function openModal(block) {
+    const dlg = document.createElement('div');
+    dlg.setAttribute('role', 'document');
+    dlg.innerHTML = `<h2>주소입력</h2><div><input placeholder="예: 반포대로 201, 국립중앙도서관, 삼성동 25"><button type="button" data-k="search">검색</button></div>
+      <div class="body"><p>도로명 주소 예) 반포대로 201</p></div>
+      <div><button type="button" data-k="prev">이전으로</button><button type="button" data-k="cancel">취소</button><button type="button" data-k="ok">확인</button></div>`;
+    const inp = dlg.querySelector('input');
+    const body = dlg.querySelector('.body');
+    let chosen = null;
+    const search = () => {
+      const q = inp.value.trim();
+      window.__addrSearches.push(q);
+      setTimeout(() => {
+        const hits = q.length < 3 ? [] : JUSO.filter((j) => norm(j.road).includes(norm(q)) || norm(q).includes(norm(j.road).slice(0, 12)));
+        body.innerHTML = hits.length
+          ? `<ul>${hits.map((j, i) => `<li data-i="${i}"><div><span>도로명</span><p>${j.road}</p></div><div><span>지번</span><p>${j.jibun}</p></div><div><p>${j.bd}</p></div></li>`).join('')}</ul>
+             <div class="detail"><span>기본주소</span><span class="basic"></span><span>상세주소</span><input placeholder="상세주소를 입력하세요."></div>`
+          : '<p>검색결과가 없어요.</p>';
+        $$('li', body).forEach((li) => li.addEventListener('click', () => { chosen = hits[+li.dataset.i]; body.querySelector('.basic').textContent = chosen.road; }));
+      }, 120);
+    };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
+    dlg.querySelector('[data-k=search]').addEventListener('click', search);
+    dlg.querySelector('[data-k=cancel]').addEventListener('click', () => dlg.remove());
+    dlg.querySelector('[data-k=ok]').addEventListener('click', () => {
+      const det = body.querySelector('.detail input');
+      if (chosen) setAddr(block, chosen.zip, chosen.road, det ? det.value : '');
+      dlg.remove();
+    });
+    document.body.appendChild(dlg);
+    inp.focus();
+  }
+  function fields(block) { return $$('input', block); }
+  function setAddr(block, zip, addr, det) {
+    const [z, a, d] = fields(block);
+    z.value = zip; a.value = addr; d.value = det;
+    [z, a, d].forEach((x) => { x.disabled = false; });
+    z.readOnly = a.readOnly = true;
+  }
+  const blocks = $$('[data-addr=open]').map((b) => b.parentElement.parentElement);
+  blocks.forEach((block) => {
+    block.querySelector('[data-addr=open]').addEventListener('click', () => openModal(block));
+    const same = block.querySelector('[data-addr=same]');
+    if (same) same.addEventListener('click', () => {
+      const [z, a, d] = fields(blocks[0]);
+      if (z.value) setAddr(block, z.value, a.value, d.value);
+    });
+  });
+})();
+</script>
+</body>
+</html>

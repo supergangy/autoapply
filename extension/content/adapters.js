@@ -22,6 +22,9 @@
  *   phoneFormat: 'digits'          전화번호를 숫자만으로
  *   mapControl(el)                 칸 이름으로 항목을 정함 → {key, kind} 또는 {list, col, kind, index, fixedIndex, region}
  *   skipGrid(table)                이 표는 표(행·열) 분석을 하지 않음 — mapControl로 칸마다 정할 때
+ *   labelFallback(el)              라벨을 못 찾은 칸의 라벨 후보 [{el, text}] (항목 제목이 멀리 있는 화면)
+ *   customFill(doc, profile, H)    입력칸이 아닌 위젯(버튼형 선택·자체 드롭다운·주소 검색 창)을 직접 채움 (async)
+ *                                  → [{ label, section, target, status, value, note, before, after, controls }]
  */
 (function (g) {
   'use strict';
