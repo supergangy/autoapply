@@ -706,6 +706,16 @@ const INCRUIT_EXPECT = [
   ['어학1 취득일자', incr('DG005_Obtain_Dt', 0), '2024-05-12'],
   ['어학2 시험 TOEIC Speaking (TOEIC과 구분)', incr('DG005_FrgnExam_Cd', 1), 'TOEIC Speaking'],
   ['어학2 점수', incr('DG005_Obtain_Rst_Point', 1), '160'],
+  ['경험·경력 블록 2개 (경력 1 + 경험 1)', (d) => d.querySelectorAll('.dv_RsmDG018').length, 2],
+  ['블록1 구분 경력', incr('DG018_Town_Act_Ty_Cd', 0), '경력'],
+  ['블록1 소속조직 = 근무부서', incr('DG018_Town_Nm', 0), '경영지원팀'],
+  ['블록1 역할 = 직위', incr('DG018_Rspn_Office', 0), '인턴'],
+  ['블록1 활동기간 시작', incr('DG018_Term_Start', 0), '2024-01-02'],
+  ['블록1 활동기간 끝', incr('DG018_Term_End', 0), '2024-06-28'],
+  ['블록1 활동내용 = 담당업무', incr('DG018_Act_Cont', 0), '예산 집행 내역 정리 및 보고서 작성 지원'],
+  ['블록2 구분 경험', incr('DG018_Town_Act_Ty_Cd', 1), '경험'],
+  ['블록2 소속조직 = 기관', incr('DG018_Town_Nm', 1), 'OO구 자원봉사센터'],
+  ['블록2 역할', incr('DG018_Rspn_Office', 1), '팀장'],
 ];
 
 const RECRUITER_STEP3_EXPECT = [
@@ -1205,11 +1215,14 @@ const SUITES = [
     extra: (report) => check([
       ['플랫폼 인식', report.platform, '인크루트'],
       ['자격증 검색 대화상자 닫힘', W5().document.getElementById('certificate').style.display, 'none'],
+      ['어학·경험 블록 부족 안내 없음 (어댑터가 직접 채움)', report.items.filter((i) => i.status === 'rowsShort').length, 0],
       ["목록에 없는 자격증은 '확인 필요' 안내", /목록에 '한국사능력검정시험' 없음/.test((report.items.find((i) => i.after === '한국사능력검정시험' || i.value === '한국사능력검정시험') || {}).note || ''), true],
     ]),
     rerun: (again) => check([
       ['재실행 시 새로 입력 0건', again.counts.filled, 0],
       ['재실행 시 언어 목록 다시 안 불러옴', W5().__langLoads, 2],
+      ['재실행해도 어학 블록 그대로 2개', W5().document.querySelectorAll('select[name="DG005_Exam_Lang_Cd"]').length, 2],
+      ['재실행해도 경험·경력 블록 그대로 2개', W5().document.querySelectorAll('.dv_RsmDG018').length, 2],
     ]),
   },
   {

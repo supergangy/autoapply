@@ -16,7 +16,7 @@
   <ul>
     <li><i>1</i><div><b>프로필 한 번 저장</b>여러 개 만들어 두고 팝업에서 바로 바꾸기</div></li>
     <li><i>2</i><div><b>지원서 화면에 들어가면 자동 입력</b>버튼 없이 빈칸만, 사이트마다 다른 형식도 알아서</div></li>
-    <li><i>3</i><div><b>없는 값은 직접 입력 → 자동 저장</b>다음 지원서부터는 그 값도 자동으로</div></li>
+    <li><i>3</i><div><b>없는 값은 직접 입력 → '다음' 때 저장</b>다음 지원서부터는 그 값도 자동으로</div></li>
     <li><i>🔒</i><div><b>내 PC에만 저장</b>입력한 정보는 어디에도 전송되지 않아요</div></li>
   </ul>
 </div>
@@ -29,10 +29,11 @@
     const mem = { profiles: { a: { name: '홍길동 · 전산직', data: parent.AutoApply.sampleProfile }, b: { name: '홍길동 · 연구직', data: parent.AutoApply.sampleProfile } }, activeProfileId: 'a', popupOptions: { addRows: true }, settings: { autoRun: true, autoSave: true } };
     const local = { get: async (k) => { const ks = k == null ? Object.keys(mem) : Array.isArray(k) ? k : [k]; const o = {}; ks.forEach((x) => { if (x in mem) o[x] = mem[x]; }); return o; }, set: async (o) => { Object.assign(mem, o); }, remove: async (k) => { delete mem[k]; } };
     window.chrome = {
-      storage: { local, onChanged: { addListener() {} } },
+      storage: { local, onChanged: { addListener() {} }, session: { get: async () => ({ 'aa:lastSave': { at: Date.now() - 60000, host: 'kaist.fairy.im', button: '다음', saved: ['성명(한자)', '자격증 2 · 자격증명'], reason: '', profileName: '홍길동 · 전산직' } }) } },
       tabs: { query: async () => [{ id: 1, url: 'https://kaist.fairy.im/application/application-forms/1', title: '' }] },
-      runtime: { id: 'x', getManifest: () => ({ version: '0.1.1' }), openOptionsPage() {}, sendMessage() {} },
-      scripting: { executeScript: async () => [] },
+      runtime: { id: 'x', getManifest: () => ({ version: '0.2.0' }), openOptionsPage() {}, sendMessage() {} },
+      // 이 화면 상태: 자동 입력 중 / 마지막 저장 (스크린샷용 가짜 응답)
+      scripting: { executeScript: async (o) => (o && o.func && /auto\.state/.test(String(o.func)) ? [{ result: { on: true, name: '홍길동 · 전산직' } }] : []) },
     };
   <\/script>`;
   const html = (await fetch(base + 'popup.html').then((r) => r.text())).replace('<head>', '<head>' + stub);

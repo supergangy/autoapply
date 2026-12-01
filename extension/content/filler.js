@@ -835,7 +835,9 @@
   async function ensureBlocks(doc, profile, opts, record) {
     if (!opts.addRows) return;
     const s = AA.scanner.scan(doc);
+    const own = new Set(s.adapter.customLists || []); // 어댑터가 customFill에서 블록까지 직접 채우는 목록 (여기서 '추가'를 누르면 블록이 쌓임)
     for (const r0 of AA.scanner.blockRegions(s)) {
+      if (own.has(r0.list)) continue;
       const items = itemsFor(profile, r0.list, r0.text);
       if (items.length <= r0.count) continue;
       const title = AA.scanner.listTitle(r0.list);

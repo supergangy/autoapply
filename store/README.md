@@ -26,7 +26,7 @@
 
 ## 1. 새 항목 → 패키지 업로드
 
-`새 항목` → `dist/autoapply-0.1.1-webstore.zip` 업로드
+`새 항목` → `dist/autoapply-0.2.0-webstore.zip` 업로드
 
 ## 2. 스토어 등록정보 (Store listing)
 

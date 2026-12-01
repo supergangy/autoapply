@@ -9,6 +9,7 @@
  * - 어학사항(DG005): 언어 select DG005_Exam_Lang_Cd(영어·일어…) → 바꾸면 시험 select DG005_FrgnExam_Cd를 새로 그림(AJAX) →
  *   시험을 고르면 결과 칸(.dv_ObtainRst)을 새로 그림: 점수 input DG005_Obtain_Rst_Point 또는 등급 select DG005_Obtain_Rst_Grd(OPIc 등)
  *   등록번호 DG005_Reg_No, 취득일자 DG005_Obtain_Dt. 블록 추가 .dv_DG005AddBt_2
+ * - 경험 혹은 경력사항(DG018): 구분(경험/경력) select + 소속조직·역할·활동기간·활동내용 — 프로필 경력·경험을 차례로 (fillTownAct)
  *   → 칸이 차례로 새로 그려져서 일반 채우기(한 번 분석 후 채움) 대신 customFill에서 순서대로 채움
  */
 (function (g) {
@@ -203,6 +204,64 @@
     return out;
   }
 
+  // ───────────────────────── 경험 혹은 경력사항 (DG018) ─────────────────────────
+  // 블록 .dv_RsmDG018: 구분 select DG018_Town_Act_Ty_Cd(경험/경력) · 소속조직 DG018_Town_Nm · 역할 DG018_Rspn_Office ·
+  // 활동기간 DG018_Term_Start ~ DG018_Term_End (readonly 달력) · 활동내용 DG018_Act_Cont. 추가 .dv_DG018AddBt
+  // 프로필 경력 → '경력'(소속조직 = 근무부서, 없으면 회사명 / 역할 = 직위 / 활동내용 = 담당업무), 경험 → '경험'(기관·역할·내용)
+  async function fillTownAct(doc, profile, H) {
+    const out = [];
+    const sels = () => Array.from(doc.querySelectorAll('select[name="DG018_Town_Act_Ty_Cd"]'));
+    if (!sels().length) return out;
+    const iso = (v) => { const p = H.parseDate(v); return p && p.y && p.m ? [p.y, p.m, p.d || '01'].join('-') : ''; };
+    const items = [
+      ...(profile.careers || []).filter((c) => U.clean(c.company) || U.clean(c.dept)).map((c) => ({
+        kind: '경력', title: c.company || c.dept, org: U.clean(c.dept) || U.clean(c.company), role: c.position, start: c.startDate, end: c.endDate, content: c.duty,
+        orgNote: U.clean(c.dept) ? '' : '근무부서가 없어 회사명으로',
+      })),
+      ...(profile.experiences || []).filter((x) => U.clean(x.org) || U.clean(x.content)).map((x) => ({
+        kind: '경험', title: x.org || x.type, org: x.org, role: x.role, start: x.startDate, end: x.endDate, content: x.content, orgNote: '',
+      })),
+    ];
+    if (!items.length) return out;
+    const section = '경험 혹은 경력사항';
+    for (let guard = 0; sels().length < items.length && guard < 10; guard++) {
+      const btns = Array.from(doc.querySelectorAll('.dv_DG018AddBt')).filter((b) => U.isVisible(b));
+      const add = btns[btns.length - 1];
+      if (!add) break;
+      const before = sels().length;
+      add.click();
+      if (!(await H.waitFor(() => (sels().length > before ? true : null), 2500, 100))) break;
+    }
+    const blocks = sels();
+    items.forEach((it, i) => {
+      const sel = blocks[i];
+      const label = `${it.kind} ${i + 1}${it.title ? ` (${U.clean(it.title).slice(0, 16)})` : ''}`;
+      if (!sel) { out.push({ label, section, target: '경험·경력', status: 'rowsShort', repeat: true, note: '블록이 모자라 못 넣음' }); return; }
+      const root = sel.closest('.dv_RsmDG018') || sel.closest('table') || sel.parentElement;
+      const q = (n) => root.querySelector(`[name="${n}"]`);
+      const entry = (lbl, target, controls, extra) => Object.assign({ label: `${label} · ${lbl}`, section, target: `경험·경력 · ${target}`, controls, repeat: true, note: '' }, extra);
+      // 구분
+      const cur = sel.value ? U.clean(sel.options[sel.selectedIndex].text) : '';
+      if (cur && !H.overwrite) out.push(entry('구분', '구분', [sel], { status: 'kept', note: '이미 골라져 있어 유지', after: cur }));
+      else {
+        const got = chooseOption(sel, it.kind, H);
+        if (got) { H.mark(sel); out.push(entry('구분', '구분', [sel], { status: 'filled', value: got, after: got })); }
+        else out.push(entry('구분', '구분', [sel], { status: 'nomatch', note: `'${it.kind}' 선택지 없음` }));
+      }
+      const org = q('DG018_Town_Nm');
+      if (org) { const e = textEntry(entry('소속조직', '소속조직', [org]), org, it.org, H, false); if (e.status === 'filled' && it.orgNote) e.note = it.orgNote; out.push(e); }
+      const role = q('DG018_Rspn_Office');
+      if (role) out.push(textEntry(entry(it.kind === '경력' ? '역할(직위)' : '역할', '역할', [role]), role, it.role, H, false));
+      const st = q('DG018_Term_Start');
+      if (st) out.push(textEntry(entry('시작일', '활동기간', [st]), st, iso(it.start), H, false));
+      const en = q('DG018_Term_End');
+      if (en) out.push(textEntry(entry('종료일', '활동기간', [en]), en, iso(it.end), H, false));
+      const ct = q('DG018_Act_Cont');
+      if (ct) out.push(textEntry(entry(it.kind === '경력' ? '활동내용(담당업무)' : '활동내용', '활동내용', [ct]), ct, it.content, H, false));
+    });
+    return out;
+  }
+
   function textEntry(e, el, value, H, force) {
     const v = U.clean(value);
     e.before = el.value;
@@ -223,7 +282,9 @@
     // 칸 옆 라벨(span.inline-text-tit '발급기관')·바깥 제목 상자는 소제목이 아님 → '자격사항' 하나로 묶여야 '추가' 버튼이 그 섹션 것이 됨
     ignoreHeading: (el) => el.classList.contains('inline-text-tit') || el.classList.contains('my-profile-cont-title'),
     // 어학 칸은 customFill이 차례로 채움 (언어 → 시험 목록 → 점수/등급 칸이 새로 그려짐)
-    ignoreControl: (el) => /^DG005_/.test(el.name || ''),
-    customFill: (doc, profile, H) => fillLanguages(doc, profile, H),
+    // 경험·경력(DG018)도 경력/경험 두 목록을 한 블록 줄에 이어 넣어야 해서 customFill에서
+    ignoreControl: (el) => /^DG005_|^DG018_/.test(el.name || ''),
+    customLists: ['languages', 'careers', 'experiences'],
+    customFill: async (doc, profile, H) => [...(await fillLanguages(doc, profile, H)), ...(await fillTownAct(doc, profile, H))],
   });
 })(typeof window !== 'undefined' ? window : globalThis);

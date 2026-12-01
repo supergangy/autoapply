@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>AutoApply 데모</title>
+<!--
+  README·블로그용 움직이는 데모. 실제 확장 엔진(extension/content)을 모의 지원서(test/fixtures)에 돌림. 값은 모두 가상의 샘플 프로필(홍길동).
+  ?scene=fill    지원서 화면에 들어가면 자동으로 빈칸 채우기 (NCS 표준 양식)
+  ?scene=save    직접 입력 → '다음' 누르면 프로필에 저장 → 다음 지원서에선 자동으로 (리크루터 새 화면)
+  ?scene=incruit 자격증 검색 창·어학 연결 선택 (인크루트)
+  끝나면 document.title = 'done' (docs/demo/record.mjs가 녹화를 멈춤)
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1100px; height: 700px; overflow: hidden; background: #e9eef5; font: 15px/1.5 "Malgun Gothic", "Pretendard", sans-serif; }
+  .cap { height: 64px; display: flex; align-items: center; gap: 14px; padding: 0 22px; background: linear-gradient(90deg, #1d4ed8, #2563eb); color: #fff; }
+  .cap img { width: 38px; height: 38px; }
+  .cap .step { font-size: 21px; font-weight: 800; transition: opacity .25s; }
+  .cap .sub { font-size: 14px; opacity: .9; margin-left: auto; }
+  .win { position: absolute; left: 18px; top: 78px; right: 18px; bottom: 14px; background: #fff; border: 1px solid #94a3b8; border-radius: 8px; overflow: hidden; box-shadow: 0 8px 24px rgba(15,23,42,.18); }
+  .bar { height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; font-size: 13px; color: #475569; }
+  .dots i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; background: #cbd5e1; }
+  .addr { flex: 1; background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 2px 12px; }
+  .aa { width: 22px; height: 22px; border-radius: 6px; background: url(../../store/icon.svg) center/cover; }
+  iframe { width: 100%; height: calc(100% - 34px); border: 0; display: block; }
+  .cursor { position: absolute; left: 600px; top: 400px; width: 26px; height: 26px; z-index: 10; transition: left .55s ease, top .55s ease; pointer-events: none; }
+  .cursor svg { filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+  .ripple { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid #f59e0b; z-index: 9; animation: rp .5s ease-out forwards; pointer-events: none; }
+  @keyframes rp { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+  .toast { position: absolute; left: 50%; top: 300px; transform: translateX(-50%); background: rgba(15,23,42,.88); color: #fff; padding: 14px 22px; border-radius: 12px; font-size: 18px; font-weight: 700; z-index: 11; opacity: 0; transition: opacity .3s; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="cap"><img src="../../store/icon.svg" alt=""><div class="step" id="step"></div><div class="sub" id="sub"></div></div>
+<div class="win">
+  <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr" id="addr"></span><span class="aa" title="AutoApply"></span></div>
+  <iframe id="f"></iframe>
+</div>
+<div class="cursor" id="cur"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M4 2l16 9-7 2-3 7z" fill="#111" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+<div class="toast" id="toast"></div>
+
+<script src="../../extension/shared/schema.js"></script>
+<script src="../../extension/shared/sample-profile.js"></script>
+<script src="../../extension/shared/rules.js"></script>
+<script src="../../extension/shared/store.js"></script>
+<script src="../../extension/content/util.js"></script>
+<script src="../../extension/content/dictionary.js"></script>
+<script src="../../extension/content/adapters.js"></script>
+<script src="../../extension/content/sites/fairy.js"></script>
+<script src="../../extension/content/sites/jobnlab.js"></script>
+<script src="../../extension/content/sites/airecruit.js"></script>
+<script src="../../extension/content/sites/recruiter.js"></script>
+<script src="../../extension/content/sites/yonsei.js"></script>
+<script src="../../extension/content/sites/incruit.js"></script>
+<script src="../../extension/content/scanner.js"></script>
+<script src="../../extension/content/filler.js"></script>
+<script src="../../extension/content/panel.js"></script>
+<script src="../../extension/content/autopilot.js"></script>
+<script src="../../extension/content/auto.js"></script>
+<script src="../../extension/content/main.js"></script>
+<script>
+(async () => {
+  'use strict';
+  const AA = window.AutoApply;
+  const $ = (id) => document.getElementById(id);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const f = $('f');
+  const scene = new URLSearchParams(location.search).get('scene') || 'fill';
+
+  function caption(step, sub) { $('step').textContent = step; $('sub').textContent = sub || ''; }
+  async function toast(text, ms) { const t = $('toast'); t.textContent = text; t.classList.add('on'); await sleep(ms || 1400); t.classList.remove('on'); await sleep(300); }
+  function load(src, addr) {
+    $('addr').textContent = addr;
+    return new Promise((res) => { f.onload = () => res(f.contentDocument); f.src = src; });
+  }
+  // iframe 안 요소의 화면 좌표 → 커서 이동
+  function pos(el) {
+    const r = el.getBoundingClientRect();
+    const fr = f.getBoundingClientRect();
+    return { x: fr.left + r.left + Math.min(r.width / 2, 60), y: fr.top + r.top + r.height / 2 };
+  }
+  async function moveTo(el) {
+    el.scrollIntoView({ block: 'center' });
+    await sleep(250);
+    const p = pos(el);
+    $('cur').style.left = `${p.x}px`;
+    $('cur').style.top = `${p.y}px`;
+    await sleep(650);
+  }
+  async function click(el) {
+    await moveTo(el);
+    const p = pos(el);
+    const r = document.createElement('div');
+    r.className = 'ripple';
+    r.style.left = `${p.x}px`;
+    r.style.top = `${p.y}px`;
+    document.body.appendChild(r);
+    setTimeout(() => r.remove(), 600);
+    await sleep(150);
+    el.click();
+    await sleep(300);
+  }
+  async function typeInto(el, text) {
+    await click(el);
+    const W = el.ownerDocument.defaultView;
+    el.focus();
+    for (let i = 1; i <= text.length; i++) {
+      el.value = text.slice(0, i);
+      el.dispatchEvent(new W.Event('input', { bubbles: true }));
+      await sleep(260);
+    }
+    el.dispatchEvent(new W.Event('change', { bubbles: true }));
+    await sleep(300);
+  }
+  async function scrollDown(d, px, steps) {
+    for (let i = 0; i < steps; i++) { d.defaultView.scrollBy(0, px / steps); await sleep(90); }
+  }
+  const waitAuto = async (d) => { for (let i = 0; i < 200; i++) { const st = AA.auto.state(d); if (st && st.runs && !st.busy) return; await sleep(50); } };
+  const payload = (profile, extra) => Object.assign({
+    profile, profileId: 'demo', profileName: '기본 프로필',
+    profiles: [{ id: 'demo', name: '기본 프로필', active: true }, { id: 'demo2', name: '연구직용', active: false }],
+    options: { addRows: true }, settings: { autoRun: true, autoSave: true }, strong: true,
+  }, extra || {});
+  const sample = () => JSON.parse(JSON.stringify(AA.sampleProfile));
+
+  // 저장은 가짜 저장소에 (데모 페이지에는 확장 저장소가 없음)
+  let stored = null;
+  AA.testHooks = { trustEvents: true, profileStore: { get: async () => JSON.parse(JSON.stringify(stored)), set: async (p) => { stored = p; } } };
+
+  await sleep(300);
+
+  if (scene === 'fill') {
+    caption('① 지원서 화면에 들어가면', '로그인·지원하기는 직접');
+    const d = await load('../../test/fixtures/ncs-standard.html', 'recruit.example.or.kr/apply/form');
+    await sleep(1600);
+    caption('② 버튼 없이 빈칸이 자동으로 채워져요', '인적·병역·학력·자격·어학·경력');
+    AA.run('autoStart', payload(sample()), d);
+    await waitAuto(d);
+    await sleep(900);
+    caption('③ 표의 행이 모자라면 늘려서 채우고', '초록 = 채운 칸 · 주황 = 확인할 칸');
+    await scrollDown(d, 900, 14);
+    await sleep(700);
+    await scrollDown(d, 900, 14);
+    await sleep(900);
+    caption('④ 확인하고 \'다음\'·제출은 직접', '오른쪽 패널에서 무엇을 넣었는지 확인');
+    d.defaultView.scrollTo(0, 0);
+    await sleep(2200);
+  }
+
+  if (scene === 'save') {
+    const p = sample();
+    p.basic.nameHanja = '';
+    stored = JSON.parse(JSON.stringify(p));
+    caption('① 프로필에 없는 칸은', '예: 한문이름');
+    let d = await load('../../test/fixtures/recruiter-v1.html', 'kumc.recruiter.co.kr/v1/applicant/resume-form/…');
+    AA.run('autoStart', payload(p), d);
+    await waitAuto(d);
+    await sleep(900);
+    const next = d.createElement('button');
+    next.type = 'button';
+    next.textContent = '다음';
+    next.style.cssText = 'display:block;margin:18px auto;padding:10px 40px;font:inherit;font-size:16px;background:#1e40af;color:#fff;border:0;border-radius:6px';
+    d.querySelector('.wrap').appendChild(next);
+    const hj = d.querySelector('[name="basicInfoGroupAnswers.chineseName"]');
+    caption('② 직접 입력하고', '입력하는 동안에는 저장하지 않아요');
+    await typeInto(hj, '洪吉童');
+    await sleep(500);
+    caption("③ '다음'을 누르는 순간 프로필에 저장", "'다음'·'제출'·'임시저장'");
+    await click(next);
+    await sleep(1800);
+    caption('④ 다음 지원서부터는 자동으로', '같은 칸이 나오면 저장한 값으로');
+    await toast('다른 기관 지원서를 열면…', 1300);
+    d = await load('../../test/fixtures/recruiter-v1.html', 'other.recruiter.co.kr/v1/applicant/resume-form/…');
+    AA.run('autoStart', payload(stored), d);
+    await waitAuto(d);
+    await moveTo(d.querySelector('[name="basicInfoGroupAnswers.chineseName"]'));
+    await sleep(2600);
+  }
+
+  if (scene === 'incruit') {
+    caption('인크루트 지원서도', '사이트가 칸을 새로 그리는 곳까지');
+    const d = await load('../../test/fixtures/incruit-bto.html?slow=1', 'recruit.incruit.com/OOO/resumeinfoapply/…');
+    await sleep(1000);
+    const langSel = () => d.querySelector('select[name="DG005_Exam_Lang_Cd"]');
+    d.querySelector('#langWrap').scrollIntoView({ block: 'center' });
+    await sleep(400);
+    caption('언어 → 시험 → 점수, 차례로 바뀌는 칸도', '언어를 고르면 시험 목록이 새로 생겨요');
+    AA.run('autoStart', payload(sample()), d);
+    // 어학 → 경험·경력 → 자격증(검색 창) 순서로 채워짐
+    for (let i = 0; i < 120 && !(d.querySelector('[name="DG018_Town_Nm"]') && d.querySelector('[name="DG018_Town_Nm"]').value); i++) await sleep(100);
+    caption('검색 창으로만 고르는 자격증도', '검색해서 같은 이름을 골라요');
+    await waitAuto(d);
+    await sleep(900);
+    d.querySelector('.dv_RsmDG006').scrollIntoView({ block: 'start' });
+    await sleep(1500);
+    caption('경험·경력도 구분에 맞춰', '소속조직 = 근무부서 · 역할 = 직위');
+    d.querySelector('.dv_RsmDG018').scrollIntoView({ block: 'center' });
+    await sleep(2000);
+    caption('채운 칸은 초록색, 결과는 오른쪽 패널에', "'다음'·제출은 직접");
+    await sleep(2400);
+  }
+
+  document.title = 'done';
+})();
+</script>
+</body>
+</html>

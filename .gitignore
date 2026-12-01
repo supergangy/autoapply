@@ -4,3 +4,4 @@ private/
 autoapply-profile-*.json
 .claude/settings.local.json
 store/dist/
+docs/demo/frames/

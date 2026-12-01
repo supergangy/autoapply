@@ -42,6 +42,19 @@
   <ul class="my-profile-btn"><li><button type="button" class="dv_DG005AddBt_2 def-dt-btn add"><span>추가</span></button></li></ul>
 </div>
 
+<div class="verti-L1">
+  <div class="my-profile-cont-title"><h2 class="my-profile-cont-title_ot">경험 혹은 경력사항</h2></div>
+  <div class="dv_RsmDG018">
+    <div class="my-profile-cont-title-sb"><h3><select name="DG018_Town_Act_Ty_Cd" class="slct-ss"><option value="">--</option><option value="01">경험</option><option value="02">경력</option></select></h3></div>
+    <div class="groupActivity careerDetails"><table><tbody>
+      <tr><td><span class="inline-text-tit">소속조직</span> <input type="text" name="DG018_Town_Nm" value="" placeholder="소속조직"> <span class="inline-text-tit">역할</span> <input type="text" name="DG018_Rspn_Office" value="" placeholder="역할"></td></tr>
+      <tr><td><span class="inline-text-tit">활동기간</span> <input type="text" name="DG018_Term_Start" value="" placeholder="시작일" data-dateformat="YYYY-MM-DD" class="datetimepicker" readonly> ~ <input type="text" name="DG018_Term_End" value="" placeholder="종료일" data-dateformat="YYYY-MM-DD" class="datetimepicker" readonly></td></tr>
+      <tr><td><span class="inline-text-tit">활동내용</span> <input type="text" name="DG018_Act_Cont" value="" placeholder="활동내용"></td></tr>
+    </tbody></table></div>
+  </div>
+  <ul class="my-profile-btn"><li><button type="button" class="dv_DG018AddBt def-dt-btn add"><span>추가</span></button></li></ul>
+</div>
+
 <div class="modal" id="certificate" style="display:none;">
   <p>자격증명 검색 <button type="button" id="btncertificate">닫기</button></p>
   <input type="text" id="inputcertificate" placeholder="자격증명을 입력해 주세요. 예) 정보처리, 토목"> <button type="button" id="searchcertificate" class="def-sb-btn"><span>검색</span></button>
@@ -57,6 +70,8 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   window.__certSearches = [];
   window.__langLoads = 0;
+  // ?slow=1: 데모 녹화용 (사이트 응답을 느리게 해 검색 창·목록이 보이게)
+  const SLOW = /[?&]slow=1/.test(location.search) ? 5 : 1;
 
   // ── 자격증 검색 대화상자
   const DB = ['컴퓨터활용능력 1급', '컴퓨터활용능력 2급', '컴퓨터활용능력 3급', '정보처리기사', '정보처리산업기사', '워드프로세서'];
@@ -82,7 +97,7 @@
       $('#certificatelist').innerHTML = hits.length
         ? hits.map((n) => `<li onclick="inputCertificate('${id}', '${n}')">${n}</li>`).join('')
         : `<li class="empty">검색된 내용이 없습니다.</li><li class="empty" onclick="inputCertificate('${id}', '${q}')">[${q}]을 자격증명 으로 <button type="button">선택</button></li>`;
-    }, 150);
+    }, 150 * SLOW);
   });
   let certSeq = 0;
   $('.dv_DG006AddBt').addEventListener('click', () => {
@@ -90,6 +105,15 @@
     const c = blocks[0].cloneNode(true);
     certSeq++;
     $$('input', c).forEach((i) => { i.value = ''; if (i.id) i.id = `${i.id.replace(/_\d+$/, '')}_${certSeq}`; });
+    blocks[blocks.length - 1].after(c);
+  });
+
+  // ── 경험·경력 블록 추가
+  $('.dv_DG018AddBt').addEventListener('click', () => {
+    const blocks = $$('.dv_RsmDG018');
+    const c = blocks[0].cloneNode(true);
+    $$('input', c).forEach((i) => { i.value = ''; });
+    $$('select', c).forEach((x) => { x.selectedIndex = 0; });
     blocks[blocks.length - 1].after(c);
   });
 
@@ -119,14 +143,14 @@
         window.__langLoads++;
         const list = EXAMS[t.value] || [];
         block.querySelector('[id^=spanExamNm_]').innerHTML = `<select name="DG005_FrgnExam_Cd" class="dv_FrgnExamCd"><option value="">--</option>${list.map((n, k) => `<option value="${k + 1}">${n}</option>`).join('')}</select>`;
-      }, 300);
+      }, 300 * SLOW);
     } else if (t.name === 'DG005_FrgnExam_Cd') {
       const name = t.options[t.selectedIndex].text;
       setTimeout(() => {
         block.querySelector('.dv_ObtainRst').innerHTML = /OPIc/.test(name)
           ? '<select name="DG005_Obtain_Rst_Grd"><option value="">----</option><option value="29">Advanced Low</option><option value="20">Intermediate HIGH</option><option value="22">Intermediate LOW</option></select><input type="hidden" name="DG005_Obtain_Rst_Point" value="">'
           : '<input type="text" name="DG005_Obtain_Rst_Point" placeholder="점수" value="">';
-      }, 250);
+      }, 250 * SLOW);
     }
   });
 })();

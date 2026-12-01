@@ -25,6 +25,7 @@
 | └ 블록 추가 | `.dv_DG006AddBt` '추가' → 새 블록 id `DG006_License_Cd1`… / 삭제 `.dv_DG006DelBt` | 프로필 자격증 수만큼 |
 | 어학사항 DG005 | 언어 `DG005_Exam_Lang_Cd`(영어·일어·중어·불어·독어·스페인어·베트남어·러시아어·인도네시아어·이탈리아어·직접입력) → 바꾸면 시험 `DG005_FrgnExam_Cd`를 새로 그림(`#spanExamNm_N`) → 시험을 고르면 결과 칸 `.dv_ObtainRst`를 새로 그림: 점수 `DG005_Obtain_Rst_Point` 또는 등급 `DG005_Obtain_Rst_Grd`(OPIc 등) · 등록번호 `DG005_Reg_No` · 취득일자 `DG005_Obtain_Dt` | 칸이 차례로 새로 그려져 `customFill`에서 순서대로 (언어 → 목록 기다림 → 시험 → 결과 칸 기다림 → 점수/등급). 프로필에 언어가 없으면 시험명으로 (TOEIC → 영어). 등급 줄임말 IH → Intermediate HIGH |
 | └ 블록 추가 | `.dv_DG005AddBt_2` / 삭제 `.dv_DG005DelBt_2` | 프로필 어학 수만큼 |
+| 경험 혹은 경력사항 DG018 | 블록 `.dv_RsmDG018`: 구분 `DG018_Town_Act_Ty_Cd`(경험/경력, 골라도 칸은 그대로) · 소속조직 `DG018_Town_Nm` · 역할 `DG018_Rspn_Office` · 활동기간 `DG018_Term_Start`~`DG018_Term_End`(readonly 달력) · 활동내용 `DG018_Act_Cont`. 추가 `.dv_DG018AddBt` / 삭제 `.dv_DG018DelBt` | 프로필 경력 → '경력' (소속조직 = **근무부서**, 없으면 회사명 · 역할 = **직위** · 활동내용 = 담당업무), 이어서 경험 → '경험' (기관·역할·내용). 사용자가 정한 대응 (2026-12-01) |
 | 섹션마다 | `임시저장`(`.dv_AutoSave`), 아래 고정 바 `임시저장` · `최종제출` | 누르면 프로필 저장 (자동 입력 켠 경우) — 확장이 누르지는 않음 |
 
 영어 시험 목록 (2026-12-01): TOEIC, TOEFL(CBT/PBT/IBT), TEPS, NEW TEPS, G-Telp, G-Telp Speaking, TOEIC Speaking, TOSEL, TEPS-Speaking, TEPS-Writing, OPIc, IELTS.
