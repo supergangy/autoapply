@@ -24,7 +24,7 @@
 | 종류 | DOM | 엔진 처리 |
 |---|---|---|
 | 드롭다운 | `mat-select[role=combobox][aria-haspopup=listbox]` — 누르면 `.cdk-overlay-container`에 `[role=listbox]` > `mat-option[role=option]` | **커스텀 드롭다운**: 트리거 클릭 → 목록에서 같은 글자 클릭 → 닫힘 확인. 없으면 배경 클릭/Esc로 닫고 '확인 필요' |
-| 날짜 | `input.mat-datepicker-input` (형식 `YYYY-MM-DD`). **출생월일은 `MM-DD`** (예 `09-22`, 연도 없음) | 글자로 입력. 라벨이 "…월일"(년 없음)이면 월-일만 |
+| 날짜 | `input.mat-datepicker-input` (형식 `YYYY-MM-DD`). **출생월일은 `MM-DD`** (예 `03-15`, 연도 없음) | 글자로 입력. 라벨이 "…월일"(년 없음)이면 월-일만 |
 | 기간 | `mat-date-range-input` 안 `from`/`to` 두 칸 | 시작~종료 |
 | 라디오 | `mat-radio-group` > `mat-radio-button` > 실제 `input[type=radio]` + `label[for]` | 해당/비해당 |
 | 자동완성 | `input[role=combobox][aria-autocomplete=list]` (자격증명). 입력 0.5초 뒤 서버 검색(`qualificationApi.list`), 결과 없으면 입력 글자 자체가 항목(creatable). **고른 값만 인정 — 칸을 벗어날 때(blur, `leave()`) 고른 값과 다르면 되돌림(안 골랐으면 빈칸)** | 띄어쓰기 뺀 이름 → 원래 이름 → 등급 뺀 이름으로 검색, 최대 6초 대기 후 같은 이름 클릭. 값이 있는 칸은 덮어쓰지 않음. 못 고르면 글자 지우고 '직접 선택' |

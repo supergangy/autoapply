@@ -85,7 +85,7 @@
 
   function parseDate(v) {
     const s = String(v || '').trim();
-    // 연도 없이 월-일만 ('09-22', '--09-22'): 생월일 칸용
+    // 연도 없이 월-일만 ('03-15', '--03-15'): 생월일 칸용
     const md = s.match(/^-{0,2}(\d{1,2})[-./](\d{1,2})$/);
     if (md) return { y: '', m: md[1].padStart(2, '0'), d: md[2].padStart(2, '0') };
     const m = s.match(/^(\d{4})\D*(\d{1,2})?\D*(\d{1,2})?/);
@@ -273,7 +273,7 @@
     // 사이트가 날짜 형식을 알려 주는 경우 (어댑터: { sep, day })
     const af = CUR_ADAPTER && CUR_ADAPTER.dateFormat ? CUR_ADAPTER.dateFormat(el) : null;
     if (af && p.y) return !af.day || !p.d ? [p.y, p.m].filter(Boolean).join(af.sep) : [p.y, p.m, p.d].join(af.sep);
-    // '출생월일'·'생월일'처럼 월·일만 받는 칸 (예: AI-Recruit 출생월일 '09-22')
+    // '출생월일'·'생월일'처럼 월·일만 받는 칸 (예: AI-Recruit 출생월일 '03-15')
     const nl = U.norm(label);
     if (t !== 'date' && t !== 'month' && /월일$/.test(nl) && !/년/.test(nl)) return p.m && p.d ? `${p.m}-${p.d}` : '';
     if (!p.y) return ''; // 연도가 필요한 칸인데 프로필에 월일만 있음
@@ -1114,6 +1114,13 @@
         const first = gp.controls[0];
         const prev = entries.get(first);
         if (prev && prev.status !== 'disabled' && prev.status !== 'inactive') continue;
+        // 자동 실행에서 다시 채울 때: 이미 한 번 본 칸은 건드리지 않음 (사용자가 일부러 지운 칸을 다시 채우지 않게)
+        if (opts.seen && gp.controls.every((c) => opts.seen.has(c))) {
+          // 채우지는 않지만, 사용자가 넣은 값을 프로필에 저장할 수 있게 후보로는 남김
+          if (pass === 0 && gp.match) learnRefs.push({ match: gp.match, controls: gp.controls, label: gp.label, section: gp.section.text });
+          else if (pass === 0 && !gp.consent && extraEligible(gp)) learnRefs.push({ type: 'extra', label: gp.label, controls: gp.controls, section: gp.section.text });
+          continue;
+        }
         const keyCol = gp.match && gp.match.list ? keyCols[gp.match.list] : null;
         const blockKey = keyCol ? `${pass}:${gp.match.list}@${gp.region.id}#${gp.match.index}` : '';
         if (keyCol && gp.match.col !== keyCol && pendingBlocks.has(blockKey)) {
@@ -1213,7 +1220,7 @@
   const learnRefs = [];
   AA.learnRefs = learnRefs;
 
-  /** 사이트 날짜 글자 → 프로필 형식 (2024.05.12 → 2024-05-12, 2024.05 → 2024-05, 09-22 → 월일) */
+  /** 사이트 날짜 글자 → 프로필 형식 (2024.05.12 → 2024-05-12, 2024.05 → 2024-05, 03-15 → 월일) */
   function isoDate(s) {
     const t = String(s || '').trim();
     const md = t.match(/^(\d{1,2})[-./](\d{1,2})$/);
@@ -1417,10 +1424,14 @@
   const SKIP_COLS = new Set(['majorType', 'employed', 'category', 'bonus']); // 다른 값에서 정하는 칸 (프로필에 없는 칸)
 
   /** 지금 페이지에서 저장할 수 있는 값들: [{ id, label, section, target, value, shown }] */
-  function collectLearn(doc, profile) {
+  function collectLearn(doc, profile, opts) {
     const out = [];
     const seen = new Set();
+    // opts.touched: 사용자가 직접 입력한 칸(WeakSet) — 자동 저장은 이 칸들만 (사이트가 미리 골라 둔 기본값은 저장 안 함)
+    const touched = opts && opts.touched;
+    const byUser = (els) => !touched || els.some((c) => touched.has(c));
     learnRefs.forEach((ref, i) => {
+      if (!byUser(ref.controls)) return;
       if (ref.type === 'update') {
         // 자동으로 넣은 값을 사용자가 바꾼 칸 → 저장된 프로필 값과 다르면 '프로필도 바꿀까요?'
         const live = ref.controls.filter((c) => c.isConnected);
@@ -1482,7 +1493,7 @@
     const saved = new Set(((profile && profile.essays) || []).map((e) => U.clean(e.answer)));
     essayRefs.forEach((e, i) => {
       const ans = String(e.el.value || '').trim();
-      if (!e.el.isConnected || ans.length < 30 || saved.has(U.clean(ans))) return;
+      if (!e.el.isConnected || ans.length < 30 || saved.has(U.clean(ans)) || !byUser([e.el])) return;
       out.push({
         id: i, kind: 'essay', label: e.question, target: `[자소서] ${U.clean(e.question).slice(0, 28)}…`, shown: `${ans.length}자 — ${ans.slice(0, 40)}…`,
         value: { question: U.clean(e.question), answer: ans, limit: e.limit || null, org: U.clean(doc.title || '').slice(0, 80), site: doc.defaultView.location.hostname, savedAt: new Date().toISOString().slice(0, 10) },
@@ -1515,7 +1526,10 @@
       if (pk.kind === 'essay') {
         p.essays = p.essays || [];
         if (!p.essays.some((e) => U.clean(e.answer) === U.clean(pk.value.answer))) {
-          p.essays.push(pk.value);
+          // 같은 지원서의 같은 문항이면 새 답으로 바꿈 (자동 저장이 쓰는 도중 여러 번 저장해도 하나만 남게)
+          const same = p.essays.findIndex((e) => U.clean(e.question) === U.clean(pk.value.question) && (e.site || '') === (pk.value.site || '') && (e.org || '') === (pk.value.org || ''));
+          if (same >= 0) p.essays[same] = pk.value;
+          else p.essays.push(pk.value);
           done.push(`자소서 · ${pk.value.question.slice(0, 20)}`);
         }
         continue;
@@ -1555,16 +1569,15 @@
     return { profile: p, done };
   }
 
-  /** 프로필 저장소 (확장: chrome.storage.local 'profile', 테스트: AA.testHooks.profileStore) */
+  /** 프로필 저장소 (확장: 지금 쓰는 프로필 — shared/store.js, 테스트: AA.testHooks.profileStore) */
   const profileStore = {
     async get() {
       if (AA.testHooks && AA.testHooks.profileStore) return AA.testHooks.profileStore.get();
-      const r = await chrome.storage.local.get('profile');
-      return r.profile || {};
+      return (await AA.store.active()).data || {};
     },
     async set(p) {
       if (AA.testHooks && AA.testHooks.profileStore) return AA.testHooks.profileStore.set(p);
-      await chrome.storage.local.set({ profile: p });
+      await AA.store.saveData(p);
     },
   };
 

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="autoapply-adapter" content="incruit">
+<title>OO공사 입사지원서등록수정 | [테스트] 인크루트 모의</title>
+<!--
+  인크루트 지원서(recruit.incruit.com/<기관>/resumeinfoapply/<공고>) 모의 — 2026-12-01 부산관광공사 지원서 구조(칸 name·클래스·버튼).
+  흉내 내는 동작: 자격증명 readonly + 검색 대화상자(#certificate, inputCertificate), 어학 언어 → 시험 목록 새로 그림(AJAX 대신 setTimeout)
+  → 시험 → 결과 칸(점수/등급) 새로 그림, 자격·어학 '추가' 버튼. 값은 모두 비어 있음. 저장 버튼은 아무것도 안 함.
+-->
+<style>
+  body { font: 14px/1.5 "Malgun Gothic", sans-serif; margin: 0; background: #f3f4f6; }
+  .wrap { max-width: 1000px; margin: 0 auto; background: #fff; padding: 16px 28px 60px; }
+  h2 { border-bottom: 2px solid #111; padding-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; } td, th { border-bottom: 1px solid #ddd; padding: 6px; }
+  input[type=text], select { padding: 5px; border: 1px solid #aaa; }
+  .modal { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); width: 480px; background: #fff; border: 1px solid #333; padding: 12px; z-index: 5; }
+  #certificatelist li { cursor: pointer; border-bottom: 1px solid #eee; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h2>기본인적사항</h2>
+<table><tr><th>* 성명</th><td><input type="text" name="Rsm_Kor_Nm" placeholder="한글"> <input type="text" name="Rsm_Chi_Nm" placeholder="한자"> <input type="text" name="Rsm_Eng_Nm" placeholder="영문"></td></tr></table>
+
+<div class="verti-L1">
+  <div class="my-profile-cont-title"><h2 class="my-profile-cont-title_ot">자격사항</h2><div class="abs-r"><button type="button" class="dv_AutoSave def-dt-btn laSave"><span>임시저장</span></button></div></div>
+  <div class="dv_RsmDG006">
+    <div class="my-profile-cont-title-sb"><h3><ul class="inline-block"><li class="full"><input type="text" name="DG006_License_Cd" id="DG006_License_Cd" value="" placeholder="자격증" readonly data-toggle="modal" data-target="#certificate" class="def-sb-ipt w780"> <button type="button" data-target="#certificate" class="def-sb-btn shbtn"><span>검색</span></button></li></ul></h3></div>
+    <div class="my-profile-table-def qualifications"><table><tbody>
+      <tr><td><span class="inline-text-tit">발급기관</span> <input type="text" name="DG006_Publish_Place" value="" placeholder="발급기관" class="def-sb-ipt"></td></tr>
+      <tr><td><span class="inline-text-tit">취득일자</span> <input type="text" name="DG006_Obtain_Dt" value="" placeholder="취득일자" data-dateformat="YYYY-MM-DD" class="dv_dateInp def-sb-ipt datetimepicker" readonly></td></tr>
+    </tbody></table></div>
+  </div>
+  <ul class="my-profile-btn"><li><button type="button" class="dv_DG006AddBt def-dt-btn add"><span>추가</span></button></li></ul>
+</div>
+
+<div class="verti-L1">
+  <div class="my-profile-cont-title"><h2 class="my-profile-cont-title_ot">어학사항</h2><div class="abs-r"><button type="button" class="dv_AutoSave def-dt-btn laSave"><span>임시저장</span></button></div></div>
+  <div class="dv_RsmDG005_2 foreignLang-flex" id="langWrap"></div>
+  <ul class="my-profile-btn"><li><button type="button" class="dv_DG005AddBt_2 def-dt-btn add"><span>추가</span></button></li></ul>
+</div>
+
+<div class="modal" id="certificate" style="display:none;">
+  <p>자격증명 검색 <button type="button" id="btncertificate">닫기</button></p>
+  <input type="text" id="inputcertificate" placeholder="자격증명을 입력해 주세요. 예) 정보처리, 토목"> <button type="button" id="searchcertificate" class="def-sb-btn"><span>검색</span></button>
+  <ul id="certificatelist"></ul>
+</div>
+<input type="hidden" id="certificateId" value="">
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  window.__certSearches = [];
+  window.__langLoads = 0;
+
+  // ── 자격증 검색 대화상자
+  const DB = ['컴퓨터활용능력 1급', '컴퓨터활용능력 2급', '컴퓨터활용능력 3급', '정보처리기사', '정보처리산업기사', '워드프로세서'];
+  const modal = $('#certificate');
+  document.addEventListener('click', (e) => {
+    const inp = e.target.closest('input[name=DG006_License_Cd]');
+    if (inp) { $('#certificateId').value = inp.id; $('#inputcertificate').value = ''; $('#certificatelist').innerHTML = ''; modal.style.display = 'block'; }
+  });
+  window.inputCertificate = (id, name) => {
+    const el = document.getElementById(id || $('#certificateId').value);
+    if (el) el.value = name;
+    modal.style.display = 'none';
+    $('#inputcertificate').value = '';
+    $('#certificatelist').innerHTML = '';
+  };
+  $('#btncertificate').addEventListener('click', () => { modal.style.display = 'none'; });
+  $('#searchcertificate').addEventListener('click', () => {
+    const q = $('#inputcertificate').value.trim();
+    window.__certSearches.push(q);
+    const id = $('#certificateId').value;
+    setTimeout(() => {
+      const hits = DB.filter((n) => n.replace(/\s/g, '').includes(q.replace(/\s/g, '')));
+      $('#certificatelist').innerHTML = hits.length
+        ? hits.map((n) => `<li onclick="inputCertificate('${id}', '${n}')">${n}</li>`).join('')
+        : `<li class="empty">검색된 내용이 없습니다.</li><li class="empty" onclick="inputCertificate('${id}', '${q}')">[${q}]을 자격증명 으로 <button type="button">선택</button></li>`;
+    }, 150);
+  });
+  let certSeq = 0;
+  $('.dv_DG006AddBt').addEventListener('click', () => {
+    const blocks = $$('.dv_RsmDG006');
+    const c = blocks[0].cloneNode(true);
+    certSeq++;
+    $$('input', c).forEach((i) => { i.value = ''; if (i.id) i.id = `${i.id.replace(/_\d+$/, '')}_${certSeq}`; });
+    blocks[blocks.length - 1].after(c);
+  });
+
+  // ── 어학: 언어 → 시험 목록(새로 그림) → 결과 칸(새로 그림)
+  const EXAMS = { '02': ['TOEIC', 'TOEFL(IBT)', 'TEPS', 'NEW TEPS', 'G-Telp', 'TOEIC Speaking', 'OPIc', 'IELTS'], '03': ['JPT', 'JLPT'], '04': ['HSK', '新HSK'] };
+  let langSeq = 0;
+  function langBlock(i) {
+    return `<div class="my-profile-table-def foreignLang"><table><tbody><tr><td>
+      <select name="DG005_Exam_Lang_Cd" class="dv_ExamLangCd"><option value="">--</option><option value="02">영어</option><option value="03">일어</option><option value="04">중어</option><option value="dt">직접입력</option></select>
+      <div id="spanExamNm_${i}"><select name="DG005_FrgnExam_Cd" class="dv_FrgnExamCd"><option value="">--</option><option value="142">Cambridge Certificate</option><option value="99">기타</option></select></div>
+      <span class="inline-text-tit">취득결과 : </span>
+      <div class="dv_ObtainRst"><input type="text" name="DG005_Obtain_Rst_Point" placeholder="점수" value=""></div>
+    </td></tr><tr><td>
+      <span class="inline-text-tit">등록번호 : </span><input type="text" name="DG005_Reg_No" placeholder="등록번호" value="">
+      <span class="inline-text-tit">취득일자 : </span><input type="text" name="DG005_Obtain_Dt" placeholder="취득일자" data-dateformat="YYYY-MM-DD" class="datetimepicker" readonly value="">
+    </td></tr></tbody></table></div>`;
+  }
+  const wrap = $('#langWrap');
+  wrap.insertAdjacentHTML('beforeend', langBlock(langSeq++));
+  $('.dv_DG005AddBt_2').addEventListener('click', () => wrap.insertAdjacentHTML('beforeend', langBlock(langSeq++)));
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    const block = t.closest && t.closest('.foreignLang');
+    if (!block) return;
+    if (t.name === 'DG005_Exam_Lang_Cd') {
+      setTimeout(() => {
+        window.__langLoads++;
+        const list = EXAMS[t.value] || [];
+        block.querySelector('[id^=spanExamNm_]').innerHTML = `<select name="DG005_FrgnExam_Cd" class="dv_FrgnExamCd"><option value="">--</option>${list.map((n, k) => `<option value="${k + 1}">${n}</option>`).join('')}</select>`;
+      }, 300);
+    } else if (t.name === 'DG005_FrgnExam_Cd') {
+      const name = t.options[t.selectedIndex].text;
+      setTimeout(() => {
+        block.querySelector('.dv_ObtainRst').innerHTML = /OPIc/.test(name)
+          ? '<select name="DG005_Obtain_Rst_Grd"><option value="">----</option><option value="29">Advanced Low</option><option value="20">Intermediate HIGH</option><option value="22">Intermediate LOW</option></select><input type="hidden" name="DG005_Obtain_Rst_Point" value="">'
+          : '<input type="text" name="DG005_Obtain_Rst_Point" placeholder="점수" value="">';
+      }, 250);
+    }
+  });
+})();
+</script>
+</body>
+</html>

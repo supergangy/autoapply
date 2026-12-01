@@ -4,6 +4,8 @@
 const AA = window.AutoApply;
 const CONTENT_FILES = [
   'shared/schema.js',
+  'shared/rules.js',
+  'shared/store.js',
   'content/util.js',
   'content/dictionary.js',
   'content/adapters.js',
@@ -12,10 +14,12 @@ const CONTENT_FILES = [
   'content/sites/airecruit.js',
   'content/sites/recruiter.js',
   'content/sites/yonsei.js',
+  'content/sites/incruit.js',
   'content/scanner.js',
   'content/filler.js',
   'content/panel.js',
   'content/autopilot.js',
+  'content/auto.js',
   'content/main.js',
 ];
 
@@ -70,9 +74,12 @@ function busy(on) {
   for (const id of ['btnAuto', 'btnFill', 'btnScan', 'btnClear', 'btnExport']) $(id).disabled = on;
 }
 
+/** 지금 쓰는 프로필 + 팝업 옵션 → { profile, profileId, profileName, profiles, popupOptions } */
 async function getStore() {
-  return chrome.storage.local.get(['profile', 'popupOptions']);
+  const [a, profiles, o] = await Promise.all([AA.store.active(), AA.store.list(), chrome.storage.local.get('popupOptions')]);
+  return { profile: a.data, profileId: a.id, profileName: a.name, profiles, popupOptions: o.popupOptions };
 }
+const profileInfo = (st) => ({ profileId: st.profileId, profileName: st.profileName, profiles: st.profiles });
 
 function profileIsEmpty(p) {
   if (!p) return true;
@@ -207,7 +214,8 @@ function renderScan(frames) {
 
 // ───────────────────────── 동작 ─────────────────────────
 async function doFill() {
-  const { profile } = await getStore();
+  const st = await getStore();
+  const { profile } = st;
   if (profileIsEmpty(profile)) {
     setStatus('프로필이 비어 있어요. 먼저 프로필을 입력하세요.', true);
     return;
@@ -215,7 +223,7 @@ async function doFill() {
   busy(true);
   setStatus('채우는 중…');
   try {
-    const { frames } = await runInTab('fill', { profile, options: readOptions() });
+    const { frames } = await runInTab('fill', Object.assign({ profile, options: readOptions() }, profileInfo(st)));
     if (!frames.length) setStatus('이 페이지에서 입력칸을 찾지 못했어요.');
     else {
       setStatus('완료 — 페이지의 색 표시를 확인하세요.');
@@ -266,7 +274,8 @@ async function pollAuto() {
 }
 
 async function doAuto() {
-  const { profile } = await getStore();
+  const st = await getStore();
+  const { profile } = st;
   if (profileIsEmpty(profile)) {
     setStatus('프로필이 비어 있어요. 먼저 프로필을 입력하세요.', true);
     return;
@@ -281,7 +290,7 @@ async function doAuto() {
   busy(true);
   setStatus('자동 진행 시작…');
   try {
-    await runInTab('autopilotStart', { profile, options: readOptions() }, true);
+    await runInTab('autopilotStart', Object.assign({ profile, options: readOptions() }, profileInfo(st)), true);
     $('btnStop').classList.remove('hidden');
     pollTimer = setTimeout(pollAuto, 500);
   } catch (e) {
@@ -348,9 +357,88 @@ async function doExport() {
   }
 }
 
+// ───────────────────────── 프로필 · 자동 실행 설정 ─────────────────────────
+async function drawProfiles() {
+  const st = await getStore();
+  const sel = $('profileSel');
+  sel.replaceChildren(...st.profiles.map((p) => {
+    const o = h('option', { value: p.id }, p.name);
+    if (p.active) o.selected = true;
+    return o;
+  }));
+  $('profileWarn').classList.toggle('hidden', !profileIsEmpty(st.profile));
+  return st;
+}
+
+/** 자동 실행 스위치 + 이 화면에서 지금 자동 입력 중인지 */
+async function drawSite() {
+  const settings = await AA.store.getSettings();
+  $('setAutoRun').checked = settings.autoRun !== false;
+  $('setAutoSave').checked = settings.autoSave !== false;
+  $('setAutoSave').disabled = settings.autoRun === false;
+  let text = '';
+  if (settings.autoRun === false) text = '꺼져 있어요 — 이 페이지만 채우기 버튼으로 쓸 수 있어요';
+  else {
+    try {
+      const tab = await activeTab();
+      if (/^https?:/.test(tab.url || '')) {
+        const res = await chrome.scripting.executeScript({
+          target: { tabId: tab.id, allFrames: true },
+          func: () => {
+            const A = self.AutoApply;
+            const st = A && A.auto && A.auto.state(document);
+            if (st && !st.stopped && st.runs) return { on: true, name: st.payload.profileName || '' };
+            const n = document.querySelectorAll('input,select,textarea').length;
+            const why = (st && st.why) || (self.__aaProbe && self.__aaProbe.why) || '';
+            return { on: false, why, n, probed: !!self.__aaProbe, engine: !!st };
+          },
+        });
+        const rs = res.map((r) => r && r.result).filter(Boolean);
+        const on = rs.find((r) => r.on);
+        // 입력칸이 가장 많은 프레임의 이유를 보여 줌
+        const main = rs.slice().sort((a, b) => (b.n || 0) - (a.n || 0))[0];
+        if (on) text = `이 화면: 자동 입력 중 ('${on.name}' 프로필)`;
+        else if (main && main.why) text = `쉬는 중 — ${main.why}`;
+        else if (main && !main.probed && !main.engine) text = '아직 검사 전이에요 — 페이지를 새로고침해 보세요 (확장을 새로고침한 뒤 열려 있던 페이지)';
+        else text = '이 화면은 지원서로 보이지 않아 쉬고 있어요';
+      }
+    } catch (e) { /* 크롬 설정 화면 등 */ }
+  }
+  $('siteState').textContent = text;
+  await drawLastSave();
+}
+
+/** 마지막으로 '다음'·'제출'을 눌렀을 때 무엇을 저장했는지 (백그라운드가 브라우저 메모리에 보관) */
+async function drawLastSave() {
+  const el = $('lastSave');
+  el.replaceChildren();
+  let rec = null;
+  try { rec = (await chrome.storage.session.get('aa:lastSave'))['aa:lastSave']; } catch (e) { return; }
+  if (!rec) return;
+  const t = new Date(rec.at);
+  const hhmm = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+  const ok = rec.saved && rec.saved.length;
+  el.className = `lastsave${ok ? '' : ' warn'}`;
+  el.append(
+    `마지막 저장 (${hhmm}, ${rec.host} '${rec.button}'): `,
+    h('b', {}, ok ? `'${rec.profileName || '프로필'}'에 ${rec.saved.join(', ')}` : `저장 안 함 — ${rec.reason || ''}`),
+  );
+}
+
 async function init() {
-  const { profile, popupOptions } = await getStore();
-  $('profileWarn').classList.toggle('hidden', !profileIsEmpty(profile));
+  const { popupOptions } = await drawProfiles();
+  await drawSite();
+  $('profileSel').addEventListener('change', async () => {
+    const a = await AA.store.setActive($('profileSel').value);
+    await drawProfiles();
+    setStatus(`프로필을 '${a.name}'(으)로 바꿨어요.`);
+  });
+  $('setAutoRun').addEventListener('change', async () => {
+    await AA.store.setSettings({ autoRun: $('setAutoRun').checked });
+    await drawSite();
+    setStatus($('setAutoRun').checked ? '켰어요 — 지원서 화면을 새로고침하면 시작돼요.' : '껐어요 — 지금 열린 화면은 그대로, 새로 여는 화면부터 적용돼요.');
+  });
+  $('setAutoSave').addEventListener('change', () => AA.store.setSettings({ autoSave: $('setAutoSave').checked }));
   if (popupOptions) {
     $('optOverwrite').checked = !!popupOptions.overwrite;
     $('optAddRows').checked = popupOptions.addRows !== false;
@@ -362,7 +450,7 @@ async function init() {
   try {
     const tab = await activeTab();
     const host = new URL(tab.url).hostname;
-    const ad = AA.adapters.find((a) => a.host.test(host));
+    const ad = AA.rules.BUILTIN.find((r) => r.host.test(host)) || AA.adapters.find((a) => a.host && a.host.test(host));
     $('platform').textContent = ad ? ad.name : '';
   } catch (e) { /* noop */ }
 

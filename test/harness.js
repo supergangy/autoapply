@@ -356,7 +356,7 @@ const aiBlocks = (key) => (d) => d.querySelectorAll(`.region[data-region="${key}
 const W3 = () => frame.contentWindow;
 
 const AIRECRUIT_EXPECT = [
-  ['출생월일 (월-일만 받는 칸, 실제 값 형식 "09-22")', ai('출생월일'), '03-15'],
+  ['출생월일 (월-일만 받는 칸, 실제 값 형식 "03-15")', ai('출생월일'), '03-15'],
   ['비상연락처 (maxlength 13 → 하이픈)', ai('비상연락처'), '010-9876-5432'],
   ['[동의] 공통자격 요건은 비워 둠', ai('공통자격 요건에 모두 충족하십니까?'), ''],
   ['병역 구분 (mat-select 목록에서 선택)', ai('병역 구분'), '군필'],
@@ -644,7 +644,6 @@ async function runAirecruitAutopilotSuite() {
 // ───────────────────────── 리크루터 (MRS2, 한국고용정보원 구조) ─────────────────────────
 const rsel = (name) => (d) => { const s = d.querySelector(`[name="${name}"]`); return s ? (s.selectedIndex > 0 ? s.options[s.selectedIndex].text : '') : '(없음)'; };
 const rval = (name) => (d) => { const e = d.querySelector(`[name="${name}"]`); return e ? e.value : '(없음)'; };
-const W5 = () => frame.contentWindow;
 
 const RECRUITER_STEP1_EXPECT = [
   ['영문이름', rval('englishName'), P.basic.nameEn],
@@ -685,6 +684,28 @@ const RECRUITER_V1_EXPECT = [
   ['현주소 상세', v('[name="addressGroupResumeItemAnswers.currentAddress.detailAddress"]'), '4층 401호'],
   ['주민등록지 (상동)', v('[name="addressGroupResumeItemAnswers.residentAddress.address"]'), '서울특별시 강남구 테헤란로 123 (역삼동)'],
   ['주민등록지 상세 (상동)', v('[name="addressGroupResumeItemAnswers.residentAddress.detailAddress"]'), '4층 401호'],
+];
+
+// 인크루트: 자격증 검색 대화상자, 어학 언어→시험→점수 칸이 차례로 새로 그려짐
+const W5 = () => frame.contentWindow;
+const incr = (name, i) => (d) => { const els = Array.from(d.querySelectorAll(`[name="${name}"]`)).filter((x) => x.type !== 'hidden'); const el = els[i || 0]; return el ? (el.tagName === 'SELECT' ? (el.value ? el.options[el.selectedIndex].text.trim() : '') : el.value) : '(없음)'; };
+const INCRUIT_EXPECT = [
+  ['성명(한자) — 칸 안 글자(placeholder)로', v('[name="Rsm_Chi_Nm"]'), '洪吉童'],
+  ['성명(영문)', v('[name="Rsm_Eng_Nm"]'), 'HONG GILDONG'],
+  ['자격 블록 3개로 늘림', (d) => d.querySelectorAll('.dv_RsmDG006').length, 3],
+  ['자격1 이름 (검색 목록에서)', incr('DG006_License_Cd', 0), '컴퓨터활용능력 1급'],
+  ['자격1 발급기관', incr('DG006_Publish_Place', 0), '대한상공회의소'],
+  ['자격1 취득일자 (readonly 달력)', incr('DG006_Obtain_Dt', 0), '2022-08-19'],
+  ['자격2 목록에 없음 → 이름 그대로 선택', incr('DG006_License_Cd', 1), '한국사능력검정시험'],
+  ['자격3 정보처리기사', incr('DG006_License_Cd', 2), '정보처리기사'],
+  ['어학 블록 2개로 늘림', (d) => d.querySelectorAll('select[name="DG005_Exam_Lang_Cd"]').length, 2],
+  ['어학1 언어', incr('DG005_Exam_Lang_Cd', 0), '영어'],
+  ['어학1 시험 (언어 고른 뒤 새로 그려진 목록)', incr('DG005_FrgnExam_Cd', 0), 'TOEIC'],
+  ['어학1 점수 (시험 고른 뒤 새로 그려진 칸)', incr('DG005_Obtain_Rst_Point', 0), '915'],
+  ['어학1 등록번호', incr('DG005_Reg_No', 0), '000000000'],
+  ['어학1 취득일자', incr('DG005_Obtain_Dt', 0), '2024-05-12'],
+  ['어학2 시험 TOEIC Speaking (TOEIC과 구분)', incr('DG005_FrgnExam_Cd', 1), 'TOEIC Speaking'],
+  ['어학2 점수', incr('DG005_Obtain_Rst_Point', 1), '160'],
 ];
 
 const RECRUITER_STEP3_EXPECT = [
@@ -1177,6 +1198,39 @@ const SUITES = [
     ]),
   },
   {
+    name: '인크루트 지원서 — 자격증 검색 대화상자 · 어학 연결 선택',
+    fixture: 'fixtures/incruit-bto.html',
+    options: { overwrite: false, addRows: true },
+    expect: INCRUIT_EXPECT,
+    extra: (report) => check([
+      ['플랫폼 인식', report.platform, '인크루트'],
+      ['자격증 검색 대화상자 닫힘', W5().document.getElementById('certificate').style.display, 'none'],
+      ["목록에 없는 자격증은 '확인 필요' 안내", /목록에 '한국사능력검정시험' 없음/.test((report.items.find((i) => i.after === '한국사능력검정시험' || i.value === '한국사능력검정시험') || {}).note || ''), true],
+    ]),
+    rerun: (again) => check([
+      ['재실행 시 새로 입력 0건', again.counts.filled, 0],
+      ['재실행 시 언어 목록 다시 안 불러옴', W5().__langLoads, 2],
+    ]),
+  },
+  {
+    name: '인크루트 — 언어 없이 시험명만 (OPIc 등급)',
+    fixture: 'fixtures/incruit-bto.html',
+    profile: (() => {
+      const p = JSON.parse(JSON.stringify(AA.sampleProfile));
+      p.languages = [{ language: '', test: 'OPIc', score: '', grade: 'IH', date: '2025-01-10', number: 'OP-1' }];
+      p.certificates = [];
+      return p;
+    })(),
+    options: { overwrite: false, addRows: true },
+    expect: [
+      ['시험명으로 언어(영어)를 정함', incr('DG005_Exam_Lang_Cd', 0), '영어'],
+      ['OPIc 선택', incr('DG005_FrgnExam_Cd', 0), 'OPIc'],
+      ['등급 IH → Intermediate HIGH (등급 선택 칸으로 바뀜)', incr('DG005_Obtain_Rst_Grd', 0), 'Intermediate HIGH'],
+    ],
+    extra: () => [],
+    rerun: (again) => check([['재실행 시 새로 입력 0건', again.counts.filled, 0]]),
+  },
+  {
     name: '리크루터 v1 — 면제 + 주소 없는 프로필',
     fixture: 'fixtures/recruiter-v1.html',
     profile: (() => {
@@ -1373,6 +1427,197 @@ async function runAutopilotSuite() {
   return { name: '자동 진행 (5단계)', ms: Math.round(performance.now() - t0), report: r, results: check(list) };
 }
 
+// ───────────────────────── 자동 실행 + 자동 저장 (버튼 없이) ─────────────────────────
+async function runAutoRunSuite() {
+  const t0 = performance.now();
+  const list = [];
+  const base = JSON.parse(JSON.stringify(AA.sampleProfile));
+  base.basic.nameHanja = '';
+  let stored = null;
+  AA.testHooks.profileStore = { get: async () => JSON.parse(JSON.stringify(stored || base)), set: async (p) => { stored = p; } };
+  AA.testHooks.trustEvents = true;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const until = async (fn, ms = 3000) => { for (let i = 0; i < ms / 50; i++) { const x = fn(); if (x) return x; await wait(50); } return fn(); };
+  const payload = () => ({
+    profile: JSON.parse(JSON.stringify(base)), profileId: 't1', profileName: '테스트 프로필',
+    profiles: [{ id: 't1', name: '테스트 프로필', active: true }, { id: 't2', name: '연구직', active: false }],
+    options: { addRows: true }, settings: { autoRun: true, autoSave: true },
+  });
+  let d = null;
+  let r = null;
+  try {
+    await load('fixtures/recruiter-v1.html');
+    d = doc();
+    const W = frame.contentWindow;
+    const shadow = () => d.getElementById('autoapply-panel-host').shadowRoot;
+    const typeIn = (el, val) => { el.value = val; el.dispatchEvent(new W.Event('input', { bubbles: true })); el.dispatchEvent(new W.Event('change', { bubbles: true })); };
+    r = await AA.run('autoStart', payload(), d);
+    list.push(['autoStart 시작', r && r.started, true]);
+    await until(() => AA.auto.state(d) && AA.auto.state(d).runs >= 1 && !AA.auto.state(d).busy);
+    list.push(['[자동] 버튼 없이 영문이름 채움', v('[name="basicInfoGroupAnswers.englishName"]')(d), 'HONG GILDONG']);
+    list.push(['[자동] 병역 군필 + 주소도', `${d.querySelector('#milTabs button[style*="white"]').textContent.trim()}|${v('[name="addressGroupResumeItemAnswers.currentAddress.zipCode"]')(d)}`, '군필|06236']);
+    list.push(['[자동] 한문이름은 프로필에 없어 빈칸', v('[name="basicInfoGroupAnswers.chineseName"]')(d), '']);
+    list.push(['[패널] 자동 저장 안내', !!shadow().querySelector('.autoline'), true]);
+    list.push(['[패널] 프로필 바꾸기 (2개)', shadow().querySelectorAll('.prof option').length, 2]);
+    list.push(["[패널] '프로필에 저장' 버튼은 숨김 (자동 저장)", !!shadow().querySelector('button.learnBtn'), false]);
+
+    // 사이트의 '다음'·'이전' 버튼 (모의)
+    const mkBtn = (t) => { const b = d.createElement('button'); b.type = 'button'; b.textContent = t; d.querySelector('.wrap').appendChild(b); return b; };
+    const nextBtn = mkBtn('다음');
+    const prevBtn = mkBtn('이전');
+
+    // 사용자가 프로필에 없던 값(한문이름)을 입력 → 입력하는 동안은 저장 안 함 (동기화 아님)
+    const hj = d.querySelector('[name="basicInfoGroupAnswers.chineseName"]');
+    typeIn(hj, '洪吉童');
+    await wait(1500);
+    list.push(['[저장] 입력만 해서는 저장 안 함', stored === null, true]);
+    prevBtn.click();
+    await wait(300);
+    list.push(["[저장] '이전'은 저장 안 함", stored === null, true]);
+    // 확인하고 '다음'을 누르는 순간 저장
+    nextBtn.click();
+    await until(() => stored && stored.basic && stored.basic.nameHanja);
+    list.push(["[저장] '다음' 누르면 한문이름 → 프로필", stored && stored.basic.nameHanja, '洪吉童']);
+    list.push(['[저장] 패널 알림', /'다음'을 눌러 .*저장/.test(shadow().querySelector('.ntc').textContent), true]);
+    list.push(['[저장] 다른 칸은 그대로', stored && stored.basic.nameEn, 'HONG GILDONG']);
+
+    // 저장 버튼 알아보기: 글자 없는 이미지 버튼, onclick 함수 이름, (아님) onclick 걸린 큰 상자
+    const sw = (html) => { const w = d.createElement('div'); w.innerHTML = html; d.querySelector('.wrap').appendChild(w); return w.firstElementChild; };
+    const imgBtn = sw('<form onsubmit="return false"><input type="image" alt="지원서 제출" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></form>').querySelector('input');
+    const fnBtn = sw('<a href="#" onclick="fn_submitApply(); return false;"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw="></a>');
+    const bigBox = sw('<div onclick="void 0">지원서 작성 안내: 모든 항목을 입력한 뒤 아래 다음 버튼을 눌러 저장하세요. 저장하지 않으면 사라집니다.</div>');
+    const stA = AA.auto.state(d);
+    stA.lastSave = null; bigBox.click();
+    list.push(['[저장 버튼] 글자 긴 onclick 상자는 아님', stA.lastSave, null]);
+    stA.lastSave = null; imgBtn.click();
+    list.push(["[저장 버튼] 이미지 버튼(alt '지원서 제출')", stA.lastSave && stA.lastSave.button, '제출']);
+    stA.lastSave = null; fnBtn.click();
+    list.push(['[저장 버튼] onclick="fn_submitApply()" 링크', stA.lastSave && stA.lastSave.button, '제출']);
+    list.push(['[저장 기록] 새로 저장할 값 없으면 이유 남김', /새로 저장할 값 없음/.test((stA.lastSave || {}).reason || ''), true]);
+
+    // 프로필에 있던 값(영문이름)을 바꾸면 '다음'을 눌러도 덮어쓰지 않고 패널에서 물어봄
+    const en = d.querySelector('[name="basicInfoGroupAnswers.englishName"]');
+    typeIn(en, 'HONG GIL-DONG');
+    nextBtn.click();
+    await wait(800);
+    list.push(['[저장] 있던 값을 바꾼 건 저장 안 함', stored.basic.nameEn, 'HONG GILDONG']);
+    list.push(['[저장 기록] 있던 값만 바꿨으면 그 이유', /프로필에 있던 값을 바꾼 칸/.test((AA.auto.state(d).lastSave || {}).reason || ''), true]);
+    list.push(["[패널] '프로필도 바꿀까요?' 표시", !!shadow().querySelector('.upd .updYes'), true]);
+
+    // 사용자가 지운 칸 + 새 입력칸이 나타남(새로고침 없는 단계 이동) → 새 칸만 채움
+    typeIn(en, '');
+    const box = d.createElement('div');
+    box.innerHTML = '<div><p>핸드폰번호</p><div><span>*</span></div></div><div><span data-review-key="99@" style="display: contents;"><div class="ats-group"><input maxlength="100" type="text" name="basicInfoGroupAnswers.mobilePhone"></div></span></div>';
+    d.querySelector('.wrap').appendChild(box);
+    const mob = await until(() => v('[name="basicInfoGroupAnswers.mobilePhone"]')(d));
+    list.push(['[자동] 새로 나타난 칸 채움 (핸드폰번호)', U_digits(mob), '01012345678']);
+    list.push(['[자동] 사용자가 지운 칸은 다시 안 채움', en.value, '']);
+    list.push(['[자동] 이미 채운 칸 다시 안 건드림 (병역 클릭 1번)', W.__milClicks, 1]);
+    list.push(['[자동] 주소 검색도 1번', W.__addrSearches.length, 1]);
+
+    // 목록에 없는 사이트의 표준 양식 (표에 학력·자격 등)
+    AA.auto.stop(d);
+    await load('fixtures/ncs-standard.html');
+    d = doc();
+    await AA.run('autoStart', payload(), d);
+    await until(() => v('#name_en')(d));
+    await until(() => AA.auto.state(d) && !AA.auto.state(d).busy); // 채우기가 끝날 때까지 (아래에서 화면을 바꾸므로)
+    list.push(['[자동] NCS 표준 양식 채움', v('#name_en')(d), 'HONG GILDONG']);
+
+    // 규칙: 주소로 자동 실행 여부
+    const dec = (u, st) => AA.rules.decide(u, st || {});
+    list.push(['[규칙] 리크루터 v1 지원서', dec('https://kumc.recruiter.co.kr/v1/applicant/resume-form/270212?step=1').on, true]);
+    list.push(['[규칙] 리크루터 로그인 화면은 아님', dec('https://kumc.recruiter.co.kr/v1/applicant/modify-resume/login?jobnoticeSn=270212').on, false]);
+    list.push(['[규칙] 리크루터 최종 점검은 아님', dec('https://kumc.recruiter.co.kr/v1/applicant/resume-form/final-check/270212').on, false]);
+    list.push(['[규칙] 페어리 지원서', dec('https://kaist.fairy.im/application/application-forms/632?page=1').on, true]);
+    list.push(['[규칙] 목록에 없는 사이트도 켜져 있으면 검사 후 실행', `${dec('https://www.ksponco.or.kr/recruit/application/form').on}|${!!dec('https://www.ksponco.or.kr/recruit/application/form').strong}`, 'true|false']);
+    list.push(['[규칙] 아는 플랫폼 지원서는 바로 (strong)', !!dec('https://kumc.recruiter.co.kr/v1/applicant/resume-form/1').strong, true]);
+    list.push(["[사전] '국가유공자' → 보훈 항목", (AA.dict.match(['국가유공자'], 'preference') || {}).key, 'preference.veteran']);
+    list.push(["[사전] '국가유공자 번호' → 보훈번호", (AA.dict.match(['국가유공자 번호'], 'preference') || {}).key, 'preference.veteranNo']);
+    list.push(['[규칙] 꺼 두면 안 함', dec('https://www.ksponco.or.kr/recruit/application/form', { autoRun: false }).on, false]);
+
+    // 지원서처럼 보이는지 (목록에 없는 사이트): 주문서·회원정보처럼 이름·전화·이메일·주소만 있는 화면은 안 채움
+    const SHOP = '<h1>주문/결제</h1><table><tr><th>받는 분</th><td><input type="text" id="o_name"></td></tr><tr><th>휴대폰</th><td><input type="text" id="o_hp"></td></tr>'
+      + '<tr><th>이메일</th><td><input type="text" id="o_mail"></td></tr><tr><th>주소</th><td><input type="text" id="o_addr"></td></tr><tr><th>성명</th><td><input type="text" id="o_nm"></td></tr></table>';
+    AA.auto.stop(d);
+    d.title = '주문/결제';
+    d.body.innerHTML = SHOP;
+    let W2 = frame.contentWindow;
+    W2.chrome = { runtime: { sendMessage: (m) => { W2.__probe = m; } } };
+    W2.eval(`(${AA.rules.PROBE.toString()})()`);
+    await AA.run('autoStart', payload(), d);
+    await wait(500);
+    list.push(['[감지] 주문서 화면: 가벼운 검사 통과 안 함', !!W2.__probe, false]);
+    list.push(['[감지] 주문서 화면: 엔진도 안 채움', v('#o_nm')(d), '']);
+    // 같은 칸이라도 제목이 '입사지원서'면 지원서로 봄
+    AA.auto.stop(d);
+    W2.__aaProbe = null;
+    d.title = '지원하기';
+    d.body.innerHTML = SHOP.replace('<h1>주문/결제</h1>', '<h1>입사지원서 작성</h1>');
+    W2.eval(`(${AA.rules.PROBE.toString()})()`);
+    await AA.run('autoStart', payload(), d);
+    await until(() => v('#o_nm')(d));
+    list.push(["[감지] 제목 '입사지원서': 가벼운 검사 통과", !!(W2.__probe && W2.__probe.type === 'aaProbe'), true]);
+    list.push(["[감지] 제목 '입사지원서': 채움", v('#o_nm')(d), '홍길동']);
+    // 기관 자체 지원서 (국민체육진흥공단·한국체육산업개발 형태): 지원서 안에 '지원서 확인용 비밀번호' 칸이 있어도 지원서로 봄
+    const KSPO = '<h2>전임직 및 지원직 입사지원</h2><h3>기본사항</h3><table>'
+      + '<tr><th>지원구분</th><td><label><input type="radio" name="g1"> 신입</label><label><input type="radio" name="g1"> 경력</label></td><th>지원분야</th><td><select id="k_sec"><option>선택</option><option>사무</option></select></td></tr>'
+      + '<tr><th>성명(영문)</th><td><input type="text" id="k_en"></td><th>성명(한자)</th><td><input type="text" id="k_hj"></td></tr>'
+      + '<tr><th>우대사항</th><td>국가유공자 <select id="k_vet"><option>아니오</option><option>예</option></select> 장애대상 <select id="k_dis"><option>아니오</option><option>예</option></select></td></tr>'
+      + '<tr><th>휴대폰번호</th><td><input type="text" id="k_hp"></td><th>비상연락처</th><td><input type="text" id="k_em"></td></tr>'
+      + '<tr><th>비밀번호</th><td><input type="password" id="k_pw"></td><th>비밀번호 확인</th><td><input type="password" id="k_pw2"></td></tr></table>';
+    AA.auto.stop(d);
+    W2.__aaProbe = null;
+    W2.__probe = null;
+    d.title = '한국체육산업개발 입사지원';
+    d.body.innerHTML = KSPO;
+    W2.eval(`(${AA.rules.PROBE.toString()})()`);
+    await AA.run('autoStart', payload(), d);
+    await until(() => v('#k_en')(d));
+    await until(() => AA.auto.state(d) && !AA.auto.state(d).busy);
+    list.push(['[감지] 비밀번호 칸 있는 기관 지원서: 가벼운 검사 통과', !!W2.__probe, true]);
+    list.push(['[감지] 비밀번호 칸 있는 기관 지원서: 채움', v('#k_en')(d), 'HONG GILDONG']);
+    list.push(['[감지] 비밀번호 칸은 안 채움', v('#k_pw')(d), '']);
+    list.push(["[사전] 국가유공자 '아니오' 선택 (보훈 해당없음)", d.querySelector('#k_vet').selectedIndex, 0]);
+    // 회원가입 화면 (아이디·비밀번호·이름·전화·이메일): 지원서 항목이 없으면 안 채움
+    const JOIN = '<h2>회원가입</h2><table><tr><th>아이디</th><td><input type="text" id="j_id"></td></tr><tr><th>비밀번호</th><td><input type="password"></td></tr>'
+      + '<tr><th>비밀번호 확인</th><td><input type="password"></td></tr><tr><th>성명</th><td><input type="text" id="j_nm"></td></tr><tr><th>휴대폰</th><td><input type="text" id="j_hp"></td></tr>'
+      + '<tr><th>이메일</th><td><input type="text" id="j_mail"></td></tr><tr><th>주소</th><td><input type="text" id="j_addr"></td></tr><tr><th>생년월일</th><td><input type="text" id="j_birth"></td></tr></table>';
+    AA.auto.stop(d);
+    W2.__aaProbe = null;
+    W2.__probe = null;
+    d.title = '채용 홈페이지 회원가입';
+    d.body.innerHTML = JOIN;
+    W2.eval(`(${AA.rules.PROBE.toString()})()`);
+    await AA.run('autoStart', payload(), d);
+    await wait(500);
+    list.push(['[감지] 회원가입 화면: 가벼운 검사 통과 안 함', !!W2.__probe, false]);
+    list.push(['[감지] 회원가입 화면: 이유 남김', /비밀번호/.test(W2.__aaProbe.why), true]);
+    list.push(['[감지] 회원가입 화면: 엔진도 안 채움', v('#j_nm')(d), '']);
+    list.push(['[감지] 회원가입 화면: 엔진 이유', /로그인|회원가입/.test(AA.auto.state(d).why || ''), true]);
+
+    // 지원서 항목이 많은 화면은 비밀번호 칸이 있어도 가벼운 검사 통과 (NCS 표준 + 비밀번호)
+    AA.auto.stop(d);
+    await load('fixtures/ncs-standard.html');
+    d = doc();
+    W2 = frame.contentWindow;
+    W2.chrome = { runtime: { sendMessage: (m) => { W2.__probe = m; } } };
+    const pw2 = d.createElement('input');
+    pw2.type = 'password';
+    d.body.prepend(pw2);
+    W2.eval(`(${AA.rules.PROBE.toString()})()`);
+    list.push(['[감지] 지원서 항목 많으면 비밀번호 칸 있어도 통과', !!W2.__probe, true]);
+  } catch (e) {
+    list.push(['자동 실행 스위트 오류', String(e && e.stack || e), '']);
+  } finally {
+    if (d) AA.auto.stop(d);
+    delete AA.testHooks.profileStore;
+    delete AA.testHooks.trustEvents;
+  }
+  return { name: '자동 실행 + 자동 저장', ms: Math.round(performance.now() - t0), report: r, results: check(list) };
+}
+const U_digits = (s) => String(s || '').replace(/\D/g, '');
+
 async function runTests(only) {
   const sections = [];
   for (const s of SUITES) if (!only || s.fixture.includes(only)) sections.push(await runSuite(s));
@@ -1385,6 +1630,7 @@ async function runTests(only) {
   if (!only || /yonsei/.test(only)) sections.push(await runYonseiSuite());
   if (!only || /recruiter/.test(only)) sections.push(await runRecruiterMoreSuite());
   if (!only || /learn/.test(only)) sections.push(await runLearnSuite());
+  if (!only || /autorun/.test(only)) sections.push(await runAutoRunSuite());
   if (!only || /auto|airecruit/.test(only)) sections.push(await runAirecruitAutopilotSuite());
   render(sections);
   const all = sections.flatMap((s) => s.results);

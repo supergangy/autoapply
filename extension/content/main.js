@@ -8,6 +8,8 @@
  *  autopilotStart  위와 같지만 바로 반환 (팝업이 닫혀도 페이지에서 계속 진행)
  *  autopilotStatus 진행 상황
  *  autopilotStop   중지 요청
+ *  autoStart       자동 실행 시작 (content/auto.js) — 지원서 화면이면 빈칸 채우기 + 자동 저장
+ *  autoState       자동 실행 상태
  *  clear           색 표시·패널 지우기
  */
 (function (g) {
@@ -51,7 +53,7 @@
           return AA.scanner.summarize(s);
         }
         case 'fill': {
-          AA.lastPayload = { profile: p.profile || {}, options: p.options, auto: false }; // 결과 패널의 '다음 단계로' 버튼용
+          AA.lastPayload = { profile: p.profile || {}, options: p.options, auto: false, profileId: p.profileId, profileName: p.profileName, profiles: p.profiles }; // 결과 패널의 '다음 단계로' 버튼·프로필 바꾸기용
           AA.session.set('manual', p);
           U.clearMarks(doc);
           const r = await AA.filler.fill(doc, p.profile || {}, p.options);
@@ -88,6 +90,13 @@
             steps: ((p.options && p.options.prevSteps) || []),
           });
           return { idle: true };
+        }
+        case 'autoStart':
+          // 백그라운드가 규칙에 맞는 지원서 화면에서 호출 (버튼 없이 빈칸 채우기 + 직접 입력한 값 자동 저장)
+          return AA.auto.start(doc, p);
+        case 'autoState': {
+          const st = AA.auto && AA.auto.state(doc);
+          return st ? { running: !st.stopped, runs: st.runs, profileName: st.payload.profileName } : null;
         }
         case 'clear':
           U.clearMarks(doc);

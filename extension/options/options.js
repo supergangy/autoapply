@@ -6,6 +6,8 @@ const $ = (id) => document.getElementById(id);
 const hasChrome = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
 
 let profile = AA.emptyProfile();
+let profileId = null; // 지금 편집 중인 프로필 (= 지원서에 쓰이는 프로필)
+let lastSaved = ''; // 마지막으로 이 화면이 저장한 내용 (지원서 쪽 자동 저장과 구분)
 let saveTimer = null;
 let toastTimer = null;
 
@@ -63,8 +65,11 @@ function normalizeProfile(p) {
 
 async function load() {
   if (!hasChrome) return AA.emptyProfile();
-  const { profile: p } = await chrome.storage.local.get('profile');
-  return normalizeProfile(p || {});
+  const a = await AA.store.active();
+  profileId = a.id;
+  const p = normalizeProfile(a.data || {});
+  lastSaved = JSON.stringify(p);
+  return p;
 }
 
 function scheduleSave() {
@@ -74,7 +79,9 @@ function scheduleSave() {
 
 async function saveNow() {
   clearTimeout(saveTimer);
-  if (hasChrome) await chrome.storage.local.set({ profile });
+  saveTimer = null;
+  lastSaved = JSON.stringify(profile);
+  if (hasChrome) await AA.store.saveData(profile, profileId);
   renderToc();
   toast('저장됨');
 }
@@ -250,17 +257,104 @@ $('fileImport').addEventListener('change', async (ev) => {
   ev.target.value = '';
   if (!file) return;
   try {
-    const data = JSON.parse(await file.text());
-    if (!confirm('가져온 내용으로 현재 프로필을 바꿀까요?')) return;
-    profile = normalizeProfile(data);
-    render();
-    await saveNow();
+    const data = normalizeProfile(JSON.parse(await file.text()));
+    // 지금 프로필을 덮어쓰지 않고 새 프로필로 추가 → 바로 그 프로필로
+    const name = file.name.replace(/\.json$/i, '').replace(/^autoapply-profile-?/, '') || '가져온 프로필';
+    if (!hasChrome) { profile = data; render(); return; }
+    await flushPending();
+    await AA.store.create(name, data, true);
+    await reloadAll();
+    toast(`'${name}' 프로필로 가져왔어요`);
   } catch (e) {
     alert(`JSON을 읽지 못했어요: ${e.message}`);
   }
 });
 
+// ───────────────────────── 여러 프로필 ─────────────────────────
+async function flushPending() { if (saveTimer) await saveNow(); }
+
+async function drawProfiles() {
+  if (!hasChrome) return;
+  const list = await AA.store.list();
+  $('profileSel').replaceChildren(...list.map((p) => {
+    const o = h('option', { value: p.id }, p.name);
+    if (p.id === profileId) o.selected = true;
+    return o;
+  }));
+  $('btnDelProfile').disabled = list.length <= 1;
+}
+
+async function reloadAll() {
+  profile = await load();
+  render();
+  await drawProfiles();
+}
+
+if (hasChrome) {
+  $('profileSel').addEventListener('change', async () => {
+    await flushPending();
+    await AA.store.setActive($('profileSel').value);
+    await reloadAll();
+    toast('프로필을 바꿨어요');
+  });
+  $('btnNewProfile').addEventListener('click', async () => {
+    const name = prompt('새 프로필 이름 (예: 공기업 전산직, 연구직)', '새 프로필');
+    if (name == null) return;
+    await flushPending();
+    await AA.store.create(name, AA.emptyProfile(), true);
+    await reloadAll();
+  });
+  $('btnDupProfile').addEventListener('click', async () => {
+    const cur = $('profileSel').selectedOptions[0];
+    const name = prompt('복제한 프로필 이름', `${cur ? cur.textContent : '프로필'} 복사본`);
+    if (name == null) return;
+    await flushPending();
+    await AA.store.create(name, profile, true);
+    await reloadAll();
+  });
+  $('btnRenameProfile').addEventListener('click', async () => {
+    const cur = $('profileSel').selectedOptions[0];
+    const name = prompt('프로필 이름', cur ? cur.textContent : '');
+    if (!name) return;
+    await AA.store.rename(profileId, name);
+    await drawProfiles();
+  });
+  $('btnDelProfile').addEventListener('click', async () => {
+    const cur = $('profileSel').selectedOptions[0];
+    if (!confirm(`'${cur ? cur.textContent : '이 프로필'}' 프로필을 지울까요? 되돌릴 수 없어요. (필요하면 먼저 JSON 내보내기)`)) return;
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    await AA.store.remove(profileId);
+    await reloadAll();
+  });
+
+  // 지원서 화면에서 자동 저장되면 바로 반영 (입력 중이면 칸에서 벗어날 때)
+  let pendingReload = false;
+  const applyExternal = async () => {
+    pendingReload = false;
+    const a = await AA.store.active();
+    if (a.id !== profileId) { await reloadAll(); return; }
+    const fresh = normalizeProfile(a.data || {});
+    if (JSON.stringify(fresh) === lastSaved) return;
+    if (saveTimer) return; // 이 화면에서 고친 게 곧 저장됨
+    const y = window.scrollY;
+    profile = fresh;
+    lastSaved = JSON.stringify(fresh);
+    render();
+    window.scrollTo(0, y);
+    toast('지원서에서 자동 저장된 값을 반영했어요');
+  };
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !(changes.profiles || changes.activeProfileId)) return;
+    const el = document.activeElement;
+    if (el && el.closest && el.closest('#form') && /INPUT|TEXTAREA|SELECT/.test(el.tagName)) { pendingReload = true; return; }
+    applyExternal();
+  });
+  document.addEventListener('focusout', () => { if (pendingReload) setTimeout(applyExternal, 50); });
+}
+
 (async () => {
   profile = await load();
   render();
+  await drawProfiles();
 })();

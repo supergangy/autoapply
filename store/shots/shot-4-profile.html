@@ -10,7 +10,9 @@
 (async () => {
   const base = new URL('../../extension/options/', location.href).href;
   const stub = `<base href="${base}"><script>
-    window.chrome = { storage: { local: { get: async () => ({ profile: parent.AutoApply.sampleProfile }), set: async () => {} } }, runtime: { id: 'x' } };
+    const mem = { profiles: { a: { name: '홍길동 · 전산직', data: parent.AutoApply.sampleProfile }, b: { name: '홍길동 · 연구직', data: parent.AutoApply.sampleProfile } }, activeProfileId: 'a', popupOptions: { addRows: true }, settings: { autoRun: true, autoSave: true } };
+    const local = { get: async (k) => { const ks = k == null ? Object.keys(mem) : Array.isArray(k) ? k : [k]; const o = {}; ks.forEach((x) => { if (x in mem) o[x] = mem[x]; }); return o; }, set: async (o) => { Object.assign(mem, o); }, remove: async (k) => { delete mem[k]; } };
+    window.chrome = { storage: { local, onChanged: { addListener() {} } }, runtime: { id: 'x' } };
   <\/script>`;
   const html = (await fetch(base + 'options.html').then((r) => r.text())).replace('<head>', '<head>' + stub);
   opt.onload = () => setTimeout(() => { document.title = 'ready'; }, 300);

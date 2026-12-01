@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>팝업 창 → 탭으로 표시</title>
+<!-- README 그림: 지원서가 주소창 없는 팝업 창으로 열릴 때 '탭으로 표시'. 모든 값은 가상(홍길동). 1200x720 -->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1200px; height: 720px; background: #eef2f7; font: 15px/1.5 "Malgun Gothic", "Pretendard", sans-serif; color: #1f2937; position: relative; overflow: hidden; }
+  .win { position: absolute; left: 40px; top: 80px; width: 700px; height: 610px; background: #fff; border: 1px solid #9ca3af; box-shadow: 0 12px 32px rgba(0,0,0,.18); border-radius: 6px; overflow: hidden; }
+  .bar { height: 34px; background: #1f2937; color: #e5e7eb; font-size: 13px; display: flex; align-items: center; padding: 0 10px; gap: 8px; }
+  .bar .ic { width: 16px; height: 16px; background: #ef4444; border-radius: 3px; }
+  .bar .ctl { margin-left: auto; letter-spacing: 18px; color: #d1d5db; }
+  .url { height: 32px; background: #374151; color: #d1d5db; font-size: 13px; display: flex; align-items: center; padding: 0 12px; }
+  .page { padding: 18px 24px; }
+  .page h2 { margin: 8px 0 12px; font-size: 26px; border-bottom: 2px solid #111; padding-bottom: 8px; }
+  .row { display: flex; gap: 8px; margin: 10px 0; align-items: center; }
+  .row .lb { width: 70px; color: #6b7280; }
+  .in { flex: 1; height: 38px; border: 1px solid #d1d5db; padding: 8px 10px; color: #111; }
+  .in.ph { color: #9ca3af; }
+  .in.ok { outline: 2px solid #16a34a; }
+  .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; border-top: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 20px; background: #fff; }
+  .b1 { border: 1px solid #f97316; color: #f97316; padding: 9px 26px; border-radius: 4px; }
+  .b2 { background: #f97316; color: #fff; padding: 9px 26px; border-radius: 4px; }
+  .menu { position: absolute; left: 290px; top: 106px; width: 250px; background: #fff; border: 1px solid #d1d5db; box-shadow: 0 8px 22px rgba(0,0,0,.2); font-size: 13px; padding: 4px 0; }
+  .menu div { padding: 4px 16px 4px 34px; display: flex; justify-content: space-between; color: #111; }
+  .menu .dim { color: #9ca3af; }
+  .menu hr { border: 0; border-top: 1px solid #e5e7eb; margin: 4px 0; }
+  .menu .hit { background: #dbeafe; outline: 3px solid #2563eb; font-weight: 700; }
+  .call { position: absolute; background: #2563eb; color: #fff; border-radius: 10px; padding: 10px 14px; font-size: 15px; font-weight: 700; box-shadow: 0 6px 16px rgba(37,99,235,.35); }
+  .call small { display: block; font-weight: 400; font-size: 13px; opacity: .92; }
+  .n { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #2563eb; align-items: center; justify-content: center; margin-right: 6px; font-weight: 800; }
+  .side { position: absolute; left: 780px; top: 70px; width: 380px; }
+  .card { background: #fff; border: 1px solid #d1d5db; border-radius: 12px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.06); }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .card p { margin: 4px 0; font-size: 14px; color: #374151; }
+  .ok { color: #15803d; font-weight: 700; }
+  .warn { color: #b45309; font-weight: 700; }
+  .tabbar { margin-top: 10px; height: 34px; background: #e5e7eb; border-radius: 8px; display: flex; align-items: center; padding: 0 10px; gap: 8px; font-size: 12px; }
+  .tabbar .addr { flex: 1; background: #fff; border-radius: 12px; padding: 3px 10px; color: #6b7280; }
+  .tabbar .aa { width: 22px; height: 22px; border-radius: 6px; background: linear-gradient(135deg,#3b82f6,#1d4ed8); outline: 3px solid #f59e0b; }
+  .title { position: absolute; left: 40px; top: 18px; font-size: 22px; font-weight: 800; }
+  .title span { font-size: 15px; font-weight: 400; color: #4b5563; margin-left: 10px; }
+</style>
+</head>
+<body>
+  <div class="title">팝업 창으로 열린 지원서 <span>(예: 인크루트)</span></div>
+
+  <div class="win">
+    <div class="bar"><span class="ic"></span>OO공사 입사지원서등록수정 - Chrome<span class="ctl">–□✕</span></div>
+    <div class="url">recruit.incruit.com/bto/resumeinfoapply/0000000000</div>
+    <div class="page">
+      <h2>기본인적사항</h2>
+      <div class="row"><span class="lb">* 성명</span><span class="in ok">홍길동</span><span class="in ok">洪吉童</span><span class="in ok">HONG GILDONG</span></div>
+      <div class="row"><span class="lb">* E-mail</span><span class="in ok">gildong.hong@example.com</span></div>
+      <div class="row"><span class="lb">* 휴대폰</span><span class="in ok">010-1234-5678</span></div>
+    </div>
+    <div class="foot"><span class="b1">임시저장</span><span class="b2">최종제출</span></div>
+  </div>
+
+  <div class="menu">
+    <div class="dim">이전 크기로(R)</div><div>이동(M)</div><div>크기 조정(S)</div><div>최소화(N)</div><div>최대화(X)</div><hr>
+    <div class="dim"><span>뒤로(B)</span><span>Alt+←</span></div><div><span>새로고침</span><span>Ctrl+R</span></div><hr>
+    <div class="hit">탭으로 표시(S)</div><hr>
+    <div><span>찾기(F)…</span><span>Ctrl+F</span></div><div><span>닫기(C)</span><span>Alt+F4</span></div>
+  </div>
+  <div class="call" style="left: 440px; top: 14px;"><span class="n">1</span>창 제목줄을 마우스 오른쪽 클릭<small>또는 창을 누른 채 Alt + Space</small></div>
+  <div class="call" style="left: 552px; top: 296px; max-width: 200px;"><span class="n">2</span>'탭으로 표시'<small>지원서는 그대로, 일반 탭으로 옮겨져요</small></div>
+
+  <div class="side">
+    <div class="card">
+      <h3>팝업 창 그대로 써도 되는 것</h3>
+      <p class="ok">✓ 자동으로 빈칸 채우기</p>
+      <p class="ok">✓ '임시저장'·'최종제출' 때 프로필에 저장</p>
+      <p class="ok">✓ 오른쪽 결과 패널 (저장 결과 · 프로필 바꾸기)</p>
+    </div>
+    <div class="card">
+      <h3>탭으로 옮겨야 하는 것</h3>
+      <p class="warn">툴바의 AutoApply 아이콘(확장 팝업)</p>
+      <p>팝업 창에는 툴바가 없어 아이콘이 안 보여요. 탭으로 옮기면 주소창 옆에 생겨요.</p>
+      <div class="tabbar"><span>◀ ▶ ↻</span><span class="addr">recruit.incruit.com/…</span><span class="aa"></span></div>
+    </div>
+    <div class="card">
+      <h3>탭으로 옮겨도</h3>
+      <p>사이트의 임시저장·최종제출은 그대로 동작해요.</p>
+    </div>
+  </div>
+</body>
+</html>

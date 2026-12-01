@@ -241,6 +241,8 @@
     for (const trg of triggers) {
       const shown = btnText(trg);
       const empty = /선택해\s*주세요/.test(shown);
+      // 이미 골라진 드롭다운은 열지 않음 (다시 채울 때 사용자가 쓰는 화면을 건드리지 않게)
+      if (!empty && !H.overwrite) continue;
       let kind = empty ? DD_KIND.find((k) => k.ph.test(shown)) : null;
       let opened = null;
       if (!kind && !trg.disabled) {

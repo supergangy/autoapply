@@ -14,12 +14,21 @@
     </div>
     <div class="tools">
       <button id="btnSample">샘플 불러오기</button>
-      <button id="btnImport">JSON 가져오기</button>
+      <button id="btnImport" title="가져온 내용은 새 프로필로 추가돼요">JSON 가져오기</button>
       <button id="btnExport">JSON 내보내기</button>
       <button id="btnReset" class="danger">초기화</button>
       <input type="file" id="fileImport" accept="application/json,.json" hidden>
     </div>
   </header>
+  <div class="profbar">
+    <label for="profileSel">프로필</label>
+    <select id="profileSel"></select>
+    <button id="btnNewProfile">+ 새 프로필</button>
+    <button id="btnDupProfile">복제</button>
+    <button id="btnRenameProfile">이름 바꾸기</button>
+    <button id="btnDelProfile" class="danger">삭제</button>
+    <span class="note" id="profHint">여기서 고른 프로필이 지원서에 쓰이고, 지원서에서 직접 입력한 값도 이 프로필에 저장돼요.</span>
+  </div>
   <div class="layout">
     <nav id="toc"></nav>
     <main id="form"></main>
@@ -27,6 +36,8 @@
   <div id="toast" class="toast"></div>
 
   <script src="../shared/schema.js"></script>
+  <script src="../shared/rules.js"></script>
+  <script src="../shared/store.js"></script>
   <script src="../shared/sample-profile.js"></script>
   <script src="options.js"></script>
 </body>

@@ -30,6 +30,7 @@
     <option value="fixtures/airecruit-khis.html">AI-Recruit 모의 — 한국보건의료정보원 (3단계)</option>
     <option value="fixtures/recruiter-keis.html">리크루터 모의 — 한국고용정보원 (기본정보)</option>
     <option value="fixtures/recruiter-keis.html?step=3">리크루터 모의 — 자격/시험</option>
+    <option value="fixtures/incruit-bto.html">인크루트 모의 — 자격증 검색·어학 연결 선택</option>
     <option value="fixtures/recruiter-v1.html">리크루터 새 화면(v1) 모의 — 병역·주소</option>
   </select>
   <button id="btnScan">분석</button>
@@ -48,6 +49,8 @@
 
 <script src="../extension/shared/schema.js"></script>
 <script src="../extension/shared/sample-profile.js"></script>
+<script src="../extension/shared/rules.js"></script>
+<script src="../extension/shared/store.js"></script>
 <script src="../extension/content/util.js"></script>
 <script src="../extension/content/dictionary.js"></script>
 <script src="../extension/content/adapters.js"></script>
@@ -56,10 +59,12 @@
 <script src="../extension/content/sites/airecruit.js"></script>
 <script src="../extension/content/sites/recruiter.js"></script>
 <script src="../extension/content/sites/yonsei.js"></script>
+<script src="../extension/content/sites/incruit.js"></script>
 <script src="../extension/content/scanner.js"></script>
 <script src="../extension/content/filler.js"></script>
 <script src="../extension/content/panel.js"></script>
 <script src="../extension/content/autopilot.js"></script>
+<script src="../extension/content/auto.js"></script>
 <script src="../extension/content/main.js"></script>
 <script src="harness.js"></script>
 </body>

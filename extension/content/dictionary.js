@@ -142,9 +142,9 @@
     { key: 'military.endDate', kind: 'date', label: /전역(일|일자|년월일|예정일)?$|제대(일|일자)?$|소집해제(일)?$|복무종료/ },
 
     // 우대·가점
-    { key: 'preference.veteranNo', kind: 'text', label: /보훈.*번호|취업지원.*번호/ },
+    { key: 'preference.veteranNo', kind: 'text', label: /보훈.*번호|취업지원.*번호|유공자.*번호/ },
     { key: 'preference.veteranRate', kind: 'choice', label: /보훈.*(가점|비율|%)|(가점|가산)(비율|률|점)$/ },
-    { key: 'preference.veteran', kind: 'bool', label: /보훈|취업지원(대상)?/ },
+    { key: 'preference.veteran', kind: 'bool', label: /보훈|취업지원(대상)?|국가\s*유공|유공자/ },
     { key: 'preference.disabilityGrade', kind: 'choice', label: /장애.*(등급|정도|유형|종류)/ },
     { key: 'preference.disability', kind: 'bool', label: /장애/ },
     { key: 'preference.localRegion', kind: 'choice', label: /지역인재.*(지역|권역)$|학교소재지$|이전지역$/ },

@@ -66,6 +66,12 @@
     .sug > div { flex: 1; }
     button.ins { background: #eef2ff; border-color: #6366f1; color: #3730a3; font-weight: 700; }
     .warnline { color: #b45309; font-weight: 600; font-size: 12px; padding: 2px 12px 6px; }
+    .prof { display: flex; gap: 6px; align-items: center; padding: 6px 12px; border-bottom: 1px solid #e5e7eb; font-size: 12px; color: #374151; }
+    .prof select { flex: 1; font: inherit; font-size: 12px; padding: 2px 4px; border: 1px solid #d1d5db; border-radius: 6px; }
+    .ntc { padding: 5px 12px; font-size: 12px; border-bottom: 1px solid #e5e7eb; }
+    .ntc:empty { display: none; }
+    .ntc.done { color: #15803d; background: #f0fdf4; } .ntc.warn { color: #b45309; background: #fffbeb; } .ntc.run { color: #2563eb; }
+    .autoline { padding: 6px 12px; font-size: 12px; color: #4b5563; border-bottom: 1px solid #e5e7eb; background: #f8fafc; }
   `;
 
   function h(doc, tag, cls, text) {
@@ -204,11 +210,38 @@
     const clear = h(doc, 'button', null, '표시 지우기');
     clear.addEventListener('click', () => U.clearMarks(doc));
     const x = h(doc, 'button', null, '닫기');
-    x.addEventListener('click', () => { close(doc); if (AA.session) AA.session.end(); }); // 닫으면 새 페이지에서도 다시 안 뜸
+    x.addEventListener('click', () => { close(doc); if (AA.session) AA.session.end(); if (AA.auto) AA.auto.stop(doc); }); // 닫으면 새 페이지에서도 다시 안 뜸, 이 화면의 자동 입력·저장도 끝
     head.append(min, clear, x);
     box.append(head);
 
     if (state.message) box.append(h(doc, 'div', `msg ${state.tone || (state.running ? 'run' : 'done')}`, state.message));
+
+    // 프로필 바꾸기 (여러 프로필이 있을 때)
+    const lp = AA.lastPayload;
+    if (lp && lp.profiles && lp.profiles.length > 1 && AA.store) {
+      const row = h(doc, 'div', 'prof');
+      row.append(h(doc, 'span', null, '프로필'));
+      const sel = h(doc, 'select');
+      for (const pf of lp.profiles) {
+        const o = h(doc, 'option', null, pf.name);
+        o.value = pf.id;
+        if (pf.id === lp.profileId) o.selected = true;
+        sel.append(o);
+      }
+      sel.addEventListener('change', async () => {
+        sel.disabled = true;
+        try {
+          if (AA.auto && AA.auto.state(doc)) await AA.auto.switchProfile(doc, sel.value);
+          else {
+            const a = await AA.store.setActive(sel.value);
+            await AA.run('fill', { profile: a.data, options: lp.options, profileId: a.id, profileName: a.name, profiles: await AA.store.list() }, doc);
+          }
+        } catch (e) { notice(doc, `프로필을 바꾸지 못했어요: ${e.message}`, 'warn'); sel.disabled = false; }
+      });
+      row.append(sel);
+      box.append(row);
+    }
+    box.append(h(doc, 'div', 'ntc'));
 
     // '채우고 다음 단계로' — 팝업을 다시 열지 않고 여기서 이어서 진행 (직접 확인할 칸을 처리한 뒤)
     if (!state.running && AA.lastPayload && AA.run) {
@@ -239,8 +272,10 @@
     box.append(upd);
     if (!state.running) { watchEdits(doc); setTimeout(() => refreshUpdates(doc), 0); }
 
+    const autoSave = lp && lp.mode === 'autoRun' && !(lp.settings && lp.settings.autoSave === false);
+    if (autoSave) box.append(h(doc, 'div', 'autoline', `직접 입력·선택한 값은 확인 후 사이트의 '다음'·'제출'·'저장'을 누를 때 '${lp.profileName || '프로필'}'에 저장돼요 (프로필에 있던 값을 바꾼 칸은 위에서 물어봐요)`));
     // 직접 입력한 값 → 프로필에 저장 ('프로필에 값 없음'이었던 칸에 사용자가 넣은 값)
-    if (!state.running && ((AA.learnRefs && AA.learnRefs.length) || (AA.essayRefs && AA.essayRefs.length)) && AA.filler && AA.filler.collectLearn) {
+    if (!autoSave && !state.running && ((AA.learnRefs && AA.learnRefs.length) || (AA.essayRefs && AA.essayRefs.length)) && AA.filler && AA.filler.collectLearn) {
       const sec = h(doc, 'div', 'learn');
       const open = h(doc, 'button', 'learnBtn', '직접 입력한 값을 프로필에 저장');
       sec.append(open);
@@ -359,10 +394,19 @@
     });
   }
 
+  /** 패널을 다시 그리지 않고 한 줄 알림만 (자동 저장 결과 등) */
+  function notice(doc, text, tone) {
+    const hostEl = doc.getElementById(HOST_ID);
+    const el = hostEl && hostEl.shadowRoot && hostEl.shadowRoot.querySelector('.ntc');
+    if (!el) return;
+    el.className = `ntc ${tone || 'done'}`;
+    el.textContent = text || '';
+  }
+
   function close(doc) {
     const el = doc.getElementById(HOST_ID);
     if (el) el.remove();
   }
 
-  AA.panel = { render, close, refreshUpdates };
+  AA.panel = { render, close, refreshUpdates, notice };
 })(typeof window !== 'undefined' ? window : globalThis);

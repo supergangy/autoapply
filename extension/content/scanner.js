@@ -413,7 +413,8 @@
   function scan(doc) {
     const adapter = AA.detectAdapter(doc);
     const ok = makeOk(adapter);
-    const heads = U.collectHeadings(doc, D.sectionKey);
+    // 칸 옆 작은 라벨(인크루트 span.inline-text-tit '발급기관')까지 소제목으로 보면 섹션이 잘게 쪼개짐 → 어댑터가 뺄 수 있음
+    const heads = U.collectHeadings(doc, D.sectionKey).filter((h) => !(adapter.ignoreHeading && adapter.ignoreHeading(h.el)));
     const sectionOf = (el) => U.sectionOf(el, heads, D.sectionKey, { ignoreCaption: !!adapter.ignoreCaption });
 
     const all = Array.from(doc.querySelectorAll(U.CONTROL_SEL)).filter(ok);

@@ -76,7 +76,11 @@
       "id": "incruit",
       "name": "인크루트",
       "host": "*.incruit.com",
-      "status": "host-only",
+      "status": "adapter",
+      "adapter": "extension/content/sites/incruit.js",
+      "fixture": "test/fixtures/incruit-bto.html",
+      "formPath": "recruit.incruit.com/<기관>/resumeinfoapply/<공고>",
+      "seenAt": "2026-12-01 부산관광공사 2611250004 (로그인 후 지원서, 저장 안 함)",
       "notes": "sites/incruit/"
     },
     {

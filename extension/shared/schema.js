@@ -21,7 +21,7 @@
         { key: 'nameEn', label: '성명(영문)', placeholder: 'HONG GILDONG (성 이름 순)' },
         { key: 'nameHanja', label: '성명(한자)' },
         { key: 'birth', label: '생년월일', type: 'date' },
-        { key: 'birthMD', label: '생일(월-일)', placeholder: '09-22 — 생년월일을 비워 둘 때 월일만' },
+        { key: 'birthMD', label: '생일(월-일)', placeholder: '03-15 — 생년월일을 비워 둘 때 월일만' },
         { key: 'gender', label: '성별', type: 'select', options: ['', '남', '여'] },
         { key: 'nationality', label: '국적', placeholder: '대한민국' },
         { key: 'phone', label: '휴대전화', placeholder: '010-1234-5678' },

@@ -76,3 +76,15 @@ footer { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; 
 .sw.filled { border: 2px solid var(--green); }
 .sw.attention { border: 2px dashed #f59e0b; }
 .sw.essay { border: 2px dashed var(--blue); }
+
+.profbar { display: flex; gap: 8px; align-items: center; margin: 8px 0 6px; font-size: 12px; }
+.profbar select { flex: 1; padding: 4px 6px; font: inherit; border: 1px solid #d1d5db; border-radius: 6px; }
+.autobox { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; margin-bottom: 8px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; font-size: 12px; }
+.autobox label { display: flex; gap: 6px; align-items: center; }
+.siteline { color: #0369a1; margin-top: 2px; }
+.lastsave { color: #374151; font-size: 11px; }
+.lastsave:empty { display: none; }
+.lastsave b { color: #15803d; }
+.lastsave.warn b { color: #b45309; }
+.autobox label.main { font-weight: 700; font-size: 13px; }
+.autobox .hint { font-weight: 400; color: #6b7280; font-size: 11px; }
