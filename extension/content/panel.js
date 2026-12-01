@@ -71,6 +71,8 @@
     .ntc { padding: 5px 12px; font-size: 12px; border-bottom: 1px solid #e5e7eb; }
     .ntc:empty { display: none; }
     .ntc.done { color: #15803d; background: #f0fdf4; } .ntc.warn { color: #b45309; background: #fffbeb; } .ntc.run { color: #2563eb; }
+    .foot { display: flex; justify-content: flex-end; align-items: center; gap: 6px; padding: 6px 12px; border-top: 1px solid #e5e7eb; font-size: 12px; color: #6b7280; }
+    .foot button.rep { font-size: 12px; padding: 2px 8px; }
     .autoline { padding: 6px 12px; font-size: 12px; color: #4b5563; border-bottom: 1px solid #e5e7eb; background: #f8fafc; }
   `;
 
@@ -331,6 +333,25 @@
     const steps = state.steps || [];
     steps.forEach((st, i) => body.append(stepBlock(doc, st, i, i === steps.length - 1)));
     box.append(body);
+    // 안 된 칸 신고 (값 없이 진단 보고서 → 신고 화면에서 확인 후 직접 보냄)
+    if (AA.report && !state.running) {
+      const foot = h(doc, 'div', 'foot');
+      const rep = h(doc, 'button', 'rep', '안 된 칸 신고');
+      rep.title = '못 채운 칸을 개발자에게 알려 주세요 — 입력값 없이 칸 이름·구조만, 보내기 전에 확인할 수 있어요';
+      rep.addEventListener('click', async () => {
+        rep.disabled = true;
+        rep.textContent = '보고서 만드는 중…';
+        try {
+          await AA.report.open(doc);
+          rep.textContent = '새 탭에 신고 화면을 열었어요';
+        } catch (e) {
+          rep.textContent = `못 만들었어요: ${e.message}`;
+        }
+        setTimeout(() => { rep.disabled = false; rep.textContent = '안 된 칸 신고'; }, 4000);
+      });
+      foot.append(h(doc, 'span', null, '안 들어간 칸이 있나요?'), rep);
+      box.append(foot);
+    }
     root.append(box);
   }
 

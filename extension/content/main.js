@@ -10,6 +10,7 @@
  *  autopilotStop   중지 요청
  *  autoStart       자동 실행 시작 (content/auto.js) — 지원서 화면이면 빈칸 채우기 + 자동 저장
  *  autoState       자동 실행 상태
+ *  report          '안 된 칸 신고'용 진단 보고서 + 화면 구조 파일 (값 없음)
  *  clear           색 표시·패널 지우기
  */
 (function (g) {
@@ -97,6 +98,12 @@
         case 'autoState': {
           const st = AA.auto && AA.auto.state(doc);
           return st ? { running: !st.stopped, runs: st.runs, profileName: st.payload.profileName } : null;
+        }
+        case 'report': {
+          // '안 된 칸 신고' (팝업): 이 프레임의 진단 보고서 + 화면 구조 파일 (값 없음, 개인정보 가림)
+          const report = await AA.report.build(doc);
+          if (!report.counts.fields) return null;
+          return { report, snapshot: await AA.report.snapshot(doc) };
         }
         case 'clear':
           U.clearMarks(doc);

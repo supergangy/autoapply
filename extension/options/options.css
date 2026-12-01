@@ -73,3 +73,11 @@ button.add { width: 100%; border-style: dashed; color: var(--primary); }
   .layout { grid-template-columns: 1fr; padding: 16px; }
   nav { display: none; }
 }
+
+/* 설치 직후 안내 (처음 쓰는 사람) */
+.welcome { max-width: 1100px; margin: 16px auto 0; padding: 16px 20px; border: 1px solid var(--primary); border-radius: 12px; background: var(--card); }
+.welcome[hidden] { display: none; }
+.welcome .wtitle { font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+.welcome ol { margin: 6px 0; padding-left: 20px; display: grid; gap: 4px; }
+.welcome .wnote { margin: 6px 0 10px; color: var(--muted); font-size: 13px; }
+@media (max-width: 1148px) { .welcome { margin: 16px 24px 0; } }

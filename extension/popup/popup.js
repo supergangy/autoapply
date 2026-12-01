@@ -19,6 +19,7 @@ const CONTENT_FILES = [
   'content/filler.js',
   'content/panel.js',
   'content/autopilot.js',
+  'content/report.js',
   'content/auto.js',
   'content/main.js',
 ];
@@ -71,7 +72,7 @@ function setStatus(text, isError) {
 }
 
 function busy(on) {
-  for (const id of ['btnAuto', 'btnFill', 'btnScan', 'btnClear', 'btnExport']) $(id).disabled = on;
+  for (const id of ['btnAuto', 'btnFill', 'btnScan', 'btnClear', 'btnExport', 'btnReport']) $(id).disabled = on;
 }
 
 /** 지금 쓰는 프로필 + 팝업 옵션 → { profile, profileId, profileName, profiles, popupOptions } */
@@ -336,6 +337,24 @@ async function doClear() {
 }
 
 /** 개인 값 없이 페이지 구조만 JSON으로 저장 — 새 사이트 대응(어댑터 작성)용 */
+/** '안 된 칸 신고': 프레임마다 진단 보고서(값 없음)를 만들어 신고 화면(새 탭)으로 */
+async function doReport() {
+  busy(true);
+  setStatus('보고서 만드는 중…');
+  try {
+    let frames = [];
+    try { frames = (await runInTab('report')).frames.filter((f) => f && f.report); } catch (e) { /* 지원서가 아닌 탭: 기록만 보기 */ }
+    const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    if (frames.length) await chrome.storage.session.set({ [`aa:report:${id}`]: { frames, at: Date.now() } });
+    await chrome.tabs.create({ url: chrome.runtime.getURL(`report/report.html${frames.length ? `?id=${id}` : ''}`) });
+    window.close();
+  } catch (e) {
+    setStatus(String(e.message || e), true);
+  } finally {
+    busy(false);
+  }
+}
+
 async function doExport() {
   busy(true);
   setStatus('구조 수집 중…');
@@ -460,6 +479,11 @@ async function init() {
   $('btnScan').addEventListener('click', doScan);
   $('btnClear').addEventListener('click', doClear);
   $('btnExport').addEventListener('click', doExport);
+  $('btnReport').addEventListener('click', doReport);
+  chrome.storage.local.get('issueLog').then(({ issueLog }) => {
+    const n = Array.isArray(issueLog) ? issueLog.length : 0;
+    if (n) $('btnReport').textContent = `안 된 칸 신고 (문제 기록 ${n})`;
+  }).catch(() => {});
   $('openOptions').addEventListener('click', () => chrome.runtime.openOptionsPage());
   $('warnLink').addEventListener('click', () => chrome.runtime.openOptionsPage());
 

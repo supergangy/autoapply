@@ -342,7 +342,7 @@ if (hasChrome) {
     lastSaved = JSON.stringify(fresh);
     render();
     window.scrollTo(0, y);
-    toast('지원서에서 자동 저장된 값을 반영했어요');
+    if (hasAnyValue(fresh)) toast('지원서에서 자동 저장된 값을 반영했어요'); // 설치 직후 빈 프로필이 만들어질 때는 조용히
   };
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local' || !(changes.profiles || changes.activeProfileId)) return;
@@ -353,8 +353,27 @@ if (hasChrome) {
   document.addEventListener('focusout', () => { if (pendingReload) setTimeout(applyExternal, 50); });
 }
 
+// 설치 직후(?welcome) 또는 프로필이 비어 있을 때: 시작 안내
+async function showWelcome() {
+  const box = document.getElementById('welcome');
+  if (!box) return;
+  const empty = !hasAnyValue(profile);
+  const asked = new URLSearchParams(location.search).has('welcome');
+  let dismissed = false;
+  try { dismissed = !!(await chrome.storage.local.get('welcomeDismissed')).welcomeDismissed; } catch (e) { /* noop */ }
+  box.hidden = !(asked || (empty && !dismissed));
+  document.getElementById('btnWelcomeClose').addEventListener('click', async () => {
+    box.hidden = true;
+    try { await chrome.storage.local.set({ welcomeDismissed: true }); } catch (e) { /* noop */ }
+  });
+}
+function hasAnyValue(o) {
+  return !!o && Object.values(o).some((v) => (Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? hasAnyValue(v) : typeof v === 'boolean' ? v : String(v == null ? '' : v).trim() !== ''));
+}
+
 (async () => {
   profile = await load();
   render();
   await drawProfiles();
+  await showWelcome();
 })();

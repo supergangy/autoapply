@@ -1,0 +1,52 @@
+:root {
+  --bg: #f6f7f9;
+  --fg: #1f2937;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --card: #ffffff;
+  --input: #ffffff;
+  --primary: #2563eb;
+  --note-bg: #eff6ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111113;
+    --fg: #e4e4e7;
+    --muted: #a1a1aa;
+    --line: #34343a;
+    --card: #1c1c20;
+    --input: #26262b;
+    --primary: #3b82f6;
+    --note-bg: #172033;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.55 "Pretendard", "Malgun Gothic", system-ui, sans-serif; }
+.top { padding: 16px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+h1 { margin: 0; font-size: 20px; }
+h2 { margin: 10px 0 6px; font-size: 15px; }
+.note { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+main { max-width: 900px; margin: 0 auto; padding: 16px 16px 60px; display: grid; gap: 14px; }
+.privacy { background: var(--note-bg); border: 1px solid var(--primary); border-radius: 10px; padding: 12px 14px; font-size: 13px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px 16px 14px; }
+.card[hidden] { display: none; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.muted { color: var(--muted); font-weight: 400; }
+.small { font-size: 12px; }
+textarea { width: 100%; font: 12px/1.5 ui-monospace, Consolas, "Malgun Gothic", monospace; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--input); color: var(--fg); resize: vertical; }
+#what { font: 13px/1.5 "Pretendard", "Malgun Gothic", system-ui, sans-serif; }
+select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--input); color: var(--fg); max-width: 100%; }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); padding: 7px 14px; }
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+button.link { border: none; background: none; color: var(--primary); padding: 2px 4px; }
+.status { min-height: 1.2em; margin: 8px 0 0; font-size: 13px; color: var(--primary); }
+.status.err { color: #dc2626; }
+#log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#log li { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+#log li.sel { border-color: var(--primary); }
+#log .t { font-size: 13px; word-break: break-all; }
+#log .s { font-size: 12px; color: var(--muted); }
+#log:empty::after { content: '아직 기록이 없어요.'; color: var(--muted); font-size: 13px; }
+code { font-size: 12px; }

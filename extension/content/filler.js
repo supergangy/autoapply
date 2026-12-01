@@ -870,11 +870,25 @@
     }
   }
 
+  /** 프로필 항목이 배정되지 않은 빈 행 → 저장 후보 (처음 쓰는 사람이 첫 지원서에 직접 입력한 학력·자격증·경력을 프로필에 새 항목으로) */
+  function newRowRefs(grid, ri, title) {
+    const row = grid.rows[ri];
+    for (const cell of row.cells) {
+      if (!cell.match || !cell.match.list) continue;
+      const m = Object.assign({}, cell.match, { index: NEW_ROW + ri, newRow: true });
+      if (grid.list === 'education' && row.rowLabel) m.region = row.rowLabel;
+      learnRefs.push({ match: m, controls: cell.controls, label: cell.label || grid.headers[cell.col] || '', section: title });
+    }
+  }
+  const NEW_ROW = 1000; // 빈 행의 임시 번호 (프로필 항목 번호와 겹치지 않게). 저장할 때 실제 번호로 바뀜 (applyLearn)
+  const rowSeen = (opts, row) => !!opts.seen && row.cells.every((c) => c.controls.every((el) => opts.seen.has(el)));
+
   async function fillGrid(grid, scan, profile, opts, record, makeCtx) {
     const items = itemsOf(profile, grid.list).filter((it) => grid.list !== 'education' || !isOmitted(it));
     const title = AA.scanner.listTitle(grid.list);
     if (!items.length) {
-      record(grid.table, { label: `${title} 표`, section: grid.section.text || title, status: 'novalue', repeat: true, note: '프로필에 항목 없음' });
+      record(grid.table, { label: `${title} 표`, section: grid.section.text || title, status: 'novalue', repeat: true, note: '프로필에 항목 없음 — 직접 입력하면 다음·저장 때 프로필에 추가' });
+      grid.rows.forEach((row, ri) => newRowRefs(grid, ri, title));
       return;
     }
     let { assign, missing } = assignRows(grid, items);
@@ -897,8 +911,15 @@
 
     for (let ri = 0; ri < grid.rows.length; ri++) {
       const idx = assign[ri];
-      if (idx < 0) continue;
+      if (idx < 0) { newRowRefs(grid, ri, title); continue; }
       const item = items[idx];
+      // 자동 실행에서 다시 채울 때: 이미 본 행은 건드리지 않음 (사용자가 지우거나 다른 행에 넣은 값을 되살리지 않게). 저장 후보로만
+      if (rowSeen(opts, grid.rows[ri])) {
+        for (const cell of grid.rows[ri].cells) {
+          if (cell.match) learnRefs.push({ match: Object.assign({}, cell.match, { index: idx }), controls: cell.controls, label: cell.label || grid.headers[cell.col] || '', section: title });
+        }
+        continue;
+      }
       for (const cell of grid.rows[ri].cells) {
         const m = cell.match ? Object.assign({}, cell.match, { index: idx }) : null;
         const entry = {
@@ -1197,7 +1218,9 @@
     for (const e of s.essays) U.mark(e.el, 'essay');
 
     const count = (st) => list.filter((e) => e.status === st).length;
-    return {
+    // 저장 후보 칸의 '처음 본 값' 기억 (사이트 스크립트가 넣은 값 — 주소 검색 창 등 — 도 사용자 입력으로 알아보려고)
+    learnRefs.forEach((r) => { if (r.type !== 'update') rememberStart(r.controls); });
+    const result = {
       frame: AA.scanner.frameInfo(doc),
       platform: s.adapter.name,
       blind: !!(blind && blind.page), // 페이지에 블라인드 채용 안내가 있음
@@ -1214,6 +1237,10 @@
         return { question: e.question, limit: e.limit, unit: e.unit, suggest: sg ? { org: sg.org, savedAt: sg.savedAt, score: sg.score, len: sg.answer.length, over: !!(e.limit && sg.answer.length > e.limit) } : null };
       }),
     };
+    // '안 된 칸 신고'용: 이 화면의 마지막 채우기 결과 + 못 채운 칸 기록 (값 없이, content/report.js)
+    try { doc.__aaLastFill = { at: Date.now(), items: result.items }; } catch (e) { /* noop */ }
+    if (AA.report) AA.report.note(doc, result, profile);
+    return result;
   }
 
   // ───────────────────────── 직접 입력한 값 → 프로필에 저장 ─────────────────────────
@@ -1221,6 +1248,12 @@
   // 프로필의 빈 칸에만 저장 (이미 있는 값은 바꾸지 않음). 동의·확인·자소서·비밀번호는 처음부터 대상이 아님.
   const learnRefs = [];
   AA.learnRefs = learnRefs;
+  // 칸마다 처음 본 값 (채우기가 끝났을 때). 이 값에서 바뀌었으면 사용자가 넣은 값으로 봄 —
+  // 직접 타이핑하지 않고 사이트의 검색 창(우편번호·학교·자격증)이 넣어 준 값도 저장되게. 사이트가 처음부터 골라 둔 기본값은 그대로라 제외됨
+  const firstSeen = new WeakMap();
+  const ctlVal = (c) => (c.type === 'checkbox' || c.type === 'radio' ? (c.checked ? '1' : '0') : String(c.value == null ? '' : c.value));
+  const rememberStart = (cs) => (cs || []).forEach((c) => { if (c && !firstSeen.has(c)) firstSeen.set(c, ctlVal(c)); });
+  const changedSinceStart = (cs) => (cs || []).some((c) => c && c.isConnected && firstSeen.has(c) && firstSeen.get(c) !== ctlVal(c));
 
   /** 사이트 날짜 글자 → 프로필 형식 (2024.05.12 → 2024-05-12, 2024.05 → 2024-05, 03-15 → 월일) */
   function isoDate(s) {
@@ -1431,7 +1464,7 @@
     const seen = new Set();
     // opts.touched: 사용자가 직접 입력한 칸(WeakSet) — 자동 저장은 이 칸들만 (사이트가 미리 골라 둔 기본값은 저장 안 함)
     const touched = opts && opts.touched;
-    const byUser = (els) => !touched || els.some((c) => touched.has(c));
+    const byUser = (els) => !touched || els.some((c) => touched.has(c)) || changedSinceStart(els);
     learnRefs.forEach((ref, i) => {
       if (!byUser(ref.controls)) return;
       if (ref.type === 'update') {
@@ -1509,6 +1542,7 @@
     const p = JSON.parse(JSON.stringify(profile || {}));
     const done = [];
     let force = false; // '프로필도 바꾸기'를 고른 칸은 이미 있는 값도 바꿈
+    const created = new Map(); // 이번에 새로 만든 반복 항목 (같은 행의 여러 칸이 한 항목으로 모이게)
     const setIf = (obj, key, val, label) => {
       if (val == null || String(val).trim() === '') return;
       if (!force && obj[key] != null && String(obj[key]).trim() !== '') return; // 이미 있으면 그대로
@@ -1552,21 +1586,37 @@
       }
       // 반복 항목: 몇 번째 항목인지 맞춰서 (학력 영역이 고등학교/대학교/대학원이면 그 학력 중에서)
       const list = (p[m.list] = p[m.list] || []);
-      let item = null;
-      if (m.list === 'education' && m.region && LEVEL_REGION.test(U.norm(m.region))) {
-        const same = list.filter((it) => levelMatches(m.region, it.level));
-        item = same[m.index || 0];
-        if (!item && (m.index || 0) === same.length) { item = { level: LEVEL_OF_REGION(m.region) }; list.push(item); }
-      } else {
-        item = list[m.index || 0];
-        if (!item && (m.index || 0) === list.length) { item = {}; list.push(item); }
+      const byLevel = m.list === 'education' && m.region && LEVEL_REGION.test(U.norm(m.region));
+      const pool = byLevel ? list.filter((it) => levelMatches(m.region, it.level)) : list;
+      const idx = m.index || 0;
+      const ckey = `${m.list}|${byLevel ? U.norm(m.region) : ''}|${idx}`;
+      let made = created.get(ckey);
+      let item = made ? made.item : m.newRow ? null : pool[idx];
+      if (!item && (m.newRow || idx >= pool.length)) {
+        // 프로필에 아직 없는 항목 (처음 쓰는 사람의 첫 지원서, 빈 행·블록에 직접 입력) → 새 항목으로 추가
+        made = { item: byLevel ? { level: LEVEL_OF_REGION(m.region) } : {}, at: pool.length, list: m.list };
+        item = made.item;
+        list.push(item);
+        created.set(ckey, made);
       }
       if (!item) continue;
-      const where = `${AA.scanner.listTitle(m.list)} ${(m.index || 0) + 1} · ${ref.label}`;
+      // 같은 칸을 다시 저장할 때(다음 단계에서 또 '다음') 같은 항목을 가리키게 실제 번호로 바꿔 둠
+      if (made) ref.match = Object.assign({}, m, { index: made.at, newRow: false });
+      const where = `${AA.scanner.listTitle(m.list)} ${(made ? made.at : idx) + 1} · ${ref.label}`;
       if (m.kind === 'period') { setIf(item, 'startDate', v.startDate, `${where} 시작`); setIf(item, 'endDate', v.endDate, `${where} 종료`); continue; }
       if (m.kind === 'gpa') { setIf(item, 'gpa', v.gpa, where); setIf(item, 'gpaMax', v.gpaMax, `${where} 만점`); continue; }
       const val = typeof v === 'object' ? (v.iso || null) : (m.kind === 'date' ? ((isoDate(v) || {}).iso || v) : toSchemaOption(m.list, m.col, v));
       setIf(item, m.col, val, where);
+    }
+    // 새로 만든 항목이 이미 있는 항목과 같으면 빼기 (저장한 행이 다시 빈 행으로 잡히는 경우 등 — 중복 방지)
+    for (const mk of created.values()) {
+      const list = p[mk.list] || [];
+      const keys = Object.keys(mk.item).filter((k) => String(mk.item[k] == null ? '' : mk.item[k]).trim() !== '');
+      const same = (it) => keys.every((k) => U.norm(String(it[k] == null ? '' : it[k])) === U.norm(String(mk.item[k])));
+      if (keys.some((k) => k !== 'level') && !list.some((it) => it !== mk.item && same(it))) continue;
+      list.splice(list.indexOf(mk.item), 1);
+      const prefix = `${AA.scanner.listTitle(mk.list)} ${mk.at + 1} · `;
+      for (let i = done.length - 1; i >= 0; i--) if (done[i].startsWith(prefix)) done.splice(i, 1);
     }
     return { profile: p, done };
   }

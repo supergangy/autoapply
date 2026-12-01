@@ -1629,6 +1629,52 @@ async function runAutoRunSuite() {
   }
   return { name: '자동 실행 + 자동 저장', ms: Math.round(performance.now() - t0), report: r, results: check(list) };
 }
+// ───────────────────────── 안 된 칸 신고 (진단 보고서·화면 구조 파일) ─────────────────────────
+async function runReportSuite() {
+  const t0 = performance.now();
+  const list = [];
+  const P = JSON.parse(JSON.stringify(AA.sampleProfile));
+  await load('fixtures/ncs-standard.html?x=1');
+  const d = doc();
+  const r = await AA.run('fill', { profile: P, options: { addRows: true } }, d);
+  // 화면에 개인정보가 보이는 경우 (머리말 인사, 서버가 넣은 값 속성, 숨은 토큰, 자소서, 모르는 칸)
+  const hdr = d.createElement('div');
+  hdr.textContent = '홍길동님 환영합니다 (gildong.hong@example.com) 연락처 010-1234-5678 생일 19980315 주민 980315-1234567';
+  d.body.prepend(hdr);
+  d.querySelector('#name_kr').setAttribute('value', '홍길동');
+  const hid = d.createElement('input'); hid.type = 'hidden'; hid.name = 'csrf'; hid.setAttribute('value', 'TOKEN-abc123'); d.body.append(hid);
+  const pw = d.createElement('input'); pw.type = 'password'; pw.setAttribute('value', 'secretpw'); d.body.append(pw);
+  d.querySelector('#essay1').textContent = '저는 한국대학교에서 경영학을 전공하며 (주)가나다 인턴으로 일했습니다.';
+  const odd = d.createElement('div');
+  odd.innerHTML = '<table><tr><th>취미</th><td><input type="text" id="hobby"></td></tr><tr><th>혈액형</th><td><select id="blood"><option>A</option><option>B</option></select></td></tr></table>';
+  d.querySelector('#essay1').parentElement.after(odd); // 본문 (머리말 검색 form 말고)
+
+  const rep = await AA.report.build(d, { profile: P });
+  const json = JSON.stringify(rep);
+  const SECRETS = ['홍길동', 'gildong.hong', '010-1234-5678', '01012345678', '1234-5678', '19980315', '1998-03-15', '980315', '테헤란로', '한국대학교', '(주)가나다', 'HONG GILDONG'];
+  list.push(['[보고서] 프로필 값이 하나도 없음', SECRETS.filter((x) => json.includes(x)).join(', '), '']);
+  list.push(['[보고서] 화면의 이름·이메일·전화는 ▒▒로', /▒▒님 환영합니다/.test(json) || /▒▒/.test(rep.title + json), true]);
+  list.push(['[보고서] 주소는 물음표 뒤 뺌', /ncs-standard\.html$/.test(rep.url), true]);
+  list.push(['[보고서] 칸 수·채운 수', rep.counts.fields > 20 && rep.counts.filled > 10, true]);
+  list.push(['[보고서] 모르는 칸에 취미·혈액형(선택지 포함)', rep.unknown.filter((u) => /취미|혈액형/.test(u.label)).map((u) => `${u.label}:${u.options.join('/')}`).join('|'), '취미:|혈액형:A/B']);
+  list.push(['[보고서] 반복 항목 표 (학력·자격 등)', rep.grids.map((g) => g.list).includes('certificates'), true]);
+  const md = AA.report.toMarkdown(rep);
+  list.push(['[글] 사이트·모르는 칸 제목', /\*\*사이트\*\* http.*ncs-standard\.html/.test(md) && /### 무슨 항목인지 모르는 칸/.test(md), true]);
+  list.push(['[글] 구조는 접어 둠', /<details><summary>화면 구조/.test(md), true]);
+  list.push(['[글] 구조 빼기 옵션', /화면 구조/.test(AA.report.toMarkdown(rep, { structure: false })), false]);
+
+  const html = await AA.report.snapshot(d, { profile: P });
+  list.push(['[구조 파일] 프로필 값·토큰·비밀번호 없음', [...SECRETS, 'TOKEN-abc123', 'secretpw', '경영학을 전공'].filter((x) => html.includes(x)).join(', '), '']);
+  list.push(['[구조 파일] 스크립트·결과 패널 없음', /<script|autoapply-panel-host/i.test(html), false]);
+  list.push(['[구조 파일] 확장 표시(data-aa) 없음', /data-aa-/.test(html), false]);
+  list.push(['[구조 파일] 입력칸 구조는 남음 (이름·id)', /id="name_kr"/.test(html) && /name="cert_name\[\]"/.test(html) && /<th>취미<\/th>/.test(html), true]);
+  list.push(['[구조 파일] 머리말 표시', /^<!doctype html>\n<!-- AutoApply 화면 구조 파일/.test(html), true]);
+  list.push(['[가리기] 전화번호 변형', ['010-1234-5678', '01012345678', '12345678', '1234-5678'].every((x) => AA.report.secretsOf(P).includes(x)), true]);
+  list.push(['[가리기] 생년월일 변형', ['1998-03-15', '19980315', '1998.03.15', '980315'].every((x) => AA.report.secretsOf(P).includes(x)), true]);
+  list.push(['[가리기] 빈 프로필이어도 이메일·전화 모양은', AA.report.maskerFor({})('a.b@c.com 010-9999-8888'), '▒▒ ▒▒']);
+  list.push(['[채우기 결과] 마지막 결과를 화면에 기억', !!(d.__aaLastFill && d.__aaLastFill.items.length === r.items.length), true]);
+  return { name: '안 된 칸 신고', ms: Math.round(performance.now() - t0), report: rep, results: check(list) };
+}
 const U_digits = (s) => String(s || '').replace(/\D/g, '');
 
 async function runTests(only) {
@@ -1645,6 +1691,7 @@ async function runTests(only) {
   if (!only || /learn/.test(only)) sections.push(await runLearnSuite());
   if (!only || /autorun/.test(only)) sections.push(await runAutoRunSuite());
   if (!only || /auto|airecruit/.test(only)) sections.push(await runAirecruitAutopilotSuite());
+  if (!only || /report/.test(only)) sections.push(await runReportSuite());
   render(sections);
   const all = sections.flatMap((s) => s.results);
   const summary = {

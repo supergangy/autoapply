@@ -32,6 +32,7 @@ const CONTENT_FILES = [
   'content/filler.js',
   'content/panel.js',
   'content/autopilot.js',
+  'content/report.js',
   'content/auto.js',
   'content/main.js',
 ];
@@ -53,6 +54,16 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
   // 저장 시도 기록 (팝업의 '마지막 저장') — 브라우저 메모리에만
   if (msg.type === 'aaSaveLog') {
     if (msg.rec) chrome.storage.session.set({ 'aa:lastSave': Object.assign({}, msg.rec, { tabId }) }).catch(() => {});
+    return;
+  }
+  // '안 된 칸 신고' (결과 패널 버튼): 보고서를 브라우저 메모리에 잠시 두고 신고 화면을 새 탭으로
+  if (msg.type === 'aaOpenReport') {
+    openReport([{ report: msg.report, snapshot: msg.snapshot }]).catch(() => {});
+    return;
+  }
+  // 못 채운 칸 기록 (이 PC, 최근 20개 — 칸 이름·이유만, 값 없음). 팝업·신고 화면의 '문제 기록'
+  if (msg.type === 'aaIssueLog') {
+    if (msg.rec) logIssue(msg.rec).catch(() => {});
     return;
   }
   if (msg.type === 'aaProbe') {
@@ -77,6 +88,21 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
     chrome.storage.session.remove(key(tabId));
   }
 });
+
+/** 신고 화면 열기: frames = [{ report, snapshot }] (프레임별) */
+async function openReport(frames) {
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  await chrome.storage.session.set({ [`aa:report:${id}`]: { frames, at: Date.now() } });
+  await chrome.tabs.create({ url: chrome.runtime.getURL(`report/report.html?id=${id}`) });
+}
+
+async function logIssue(rec) {
+  const { issueLog } = await chrome.storage.local.get('issueLog');
+  const key = (r) => `${r.url}#${r.step || ''}`;
+  const list = (Array.isArray(issueLog) ? issueLog : []).filter((r) => key(r) !== key(rec)); // 같은 화면은 최신 것만
+  list.unshift(rec);
+  await chrome.storage.local.set({ issueLog: list.slice(0, 20) });
+}
 
 /** 탭의 모든 프레임에 확장 넣기 (일부 프레임이 막히면 메인 프레임만) → 넣은 대상 */
 async function inject(tabId, allFrames) {
@@ -171,6 +197,11 @@ chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
       });
     } catch (e) { /* noop */ }
   }
+});
+
+// 처음 설치하면 시작 안내가 있는 프로필 화면을 열어 줌 (업데이트 때는 안 염)
+chrome.runtime.onInstalled.addListener((d) => {
+  if (d.reason === 'install') chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html?welcome=1') }).catch(() => {});
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => { chrome.storage.session.remove(key(tabId)); lastAuto.delete(tabId); });

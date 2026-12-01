@@ -34,6 +34,8 @@
   const APP_KEY = /^(military|preference)\.|^basic\.(nameHanja|nameEn)$/;
   const APP_LIST = new Set(['education', 'courses', 'training', 'certificates', 'languages', 'careers', 'experiences', 'awards']);
   const isAppMatch = (m) => !!m && (APP_LIST.has(m.list) || APP_KEY.test(m.key || ''));
+  /** 프로필에 값이 하나라도 있는지 (처음 설치한 빈 프로필 구분) */
+  const hasValue = (o) => !!o && Object.values(o).some((v) => (Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? hasValue(v) : typeof v === 'boolean' ? v : String(v == null ? '' : v).trim() !== ''));
 
   /** 주소·제목·소제목·단계 이름 (머리말·메뉴·바닥글 제외) */
   function headText(doc) {
@@ -128,10 +130,14 @@
     if (!st || !st.steps.length || !AA.panel) return;
     const cur = st.steps[st.steps.length - 1];
     const n = (cur.blockers || []).length;
+    // 처음 쓰는 사람 (프로필이 비어 있음): 채운 칸이 없으니 '직접 입력 → 다음 때 저장'을 안내
+    const fresh = !hasValue(st.payload.profile) && !st.steps.some((s) => s.counts && s.counts.filled);
     AA.panel.render(doc, {
       title: 'AutoApply 자동 입력',
-      message: n ? `빈칸을 채웠어요 · 직접 확인할 칸 ${n}개` : "빈칸을 채웠어요 — 확인 후 '다음'을 직접 누르세요",
-      tone: n ? 'warn' : 'done',
+      message: fresh
+        ? `프로필이 아직 비어 있어요 — 이번 지원서에 직접 입력하고 '다음'·'임시저장'을 누르면 '${st.payload.profileName || '프로필'}'에 저장돼서, 다음 지원서부터 자동으로 채워져요`
+        : n ? `빈칸을 채웠어요 · 직접 확인할 칸 ${n}개` : "빈칸을 채웠어요 — 확인 후 '다음'을 직접 누르세요",
+      tone: fresh ? 'run' : n ? 'warn' : 'done',
       steps: st.steps.slice(-6),
     });
     if (st.lastNotice) AA.panel.notice(doc, st.lastNotice.text, st.lastNotice.tone);
